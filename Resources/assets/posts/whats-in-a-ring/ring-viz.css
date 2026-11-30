@@ -1,0 +1,869 @@
+/*
+ * Interactive Ciechanowski-style visualisations for "What's in a ring?"
+ * Harmonised with the site's parchment day edition and deep-slate night edition.
+ */
+
+.ring-viz {
+    --rv-bg: #fbf7ef;
+    --rv-bg-inset: #f2ebe0;
+    --rv-bg-elev: #ffffff;
+    --rv-border: rgba(91, 79, 67, 0.22);
+    --rv-border-strong: rgba(91, 79, 67, 0.36);
+    --rv-ink: #39332e;
+    --rv-ink-soft: rgba(57, 51, 46, 0.7);
+    --rv-ink-faint: rgba(91, 79, 67, 0.48);
+    --rv-teal: #1a5b74;
+    --rv-teal-soft: rgba(26, 91, 116, 0.12);
+    --rv-amber: #c97d1d;
+    --rv-amber-soft: rgba(201, 125, 29, 0.14);
+    --rv-green: #24785a;
+    --rv-green-soft: rgba(36, 120, 90, 0.13);
+    --rv-coral: #c24634;
+    --rv-coral-soft: rgba(194, 70, 52, 0.12);
+    --rv-purple: #6b4e96;
+    --rv-purple-soft: rgba(107, 78, 150, 0.12);
+    --rv-shadow: 0 2px 10px rgba(57, 51, 46, 0.06), 0 1px 2px rgba(57, 51, 46, 0.05);
+    --rv-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+
+    margin: 2rem 0 2.25rem;
+    padding: 1.15rem 1.25rem 1.2rem;
+    max-width: 100%;
+    border-radius: 12px;
+    border: 1px solid var(--rv-border);
+    background: var(--rv-bg);
+    box-shadow: var(--rv-shadow);
+    color: var(--rv-ink);
+    font-family: "PT Sans", Helvetica, Arial, sans-serif;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+}
+
+:root[data-edition="night"] .ring-viz {
+    --rv-bg: #1b2227;
+    --rv-bg-inset: #13181c;
+    --rv-bg-elev: #232c33;
+    --rv-border: rgba(230, 222, 207, 0.15);
+    --rv-border-strong: rgba(230, 222, 207, 0.28);
+    --rv-ink: #e6decf;
+    --rv-ink-soft: rgba(230, 222, 207, 0.72);
+    --rv-ink-faint: rgba(230, 222, 207, 0.44);
+    --rv-teal: #7ec4dc;
+    --rv-teal-soft: rgba(126, 196, 220, 0.14);
+    --rv-amber: #e8ad5c;
+    --rv-amber-soft: rgba(232, 173, 92, 0.16);
+    --rv-green: #58b994;
+    --rv-green-soft: rgba(88, 185, 148, 0.15);
+    --rv-coral: #e8725f;
+    --rv-coral-soft: rgba(232, 114, 95, 0.16);
+    --rv-purple: #b194e3;
+    --rv-purple-soft: rgba(177, 148, 227, 0.16);
+    --rv-shadow: 0 4px 16px rgba(0, 0, 0, 0.28), 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+.rv-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.85rem;
+}
+
+.rv-title {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--rv-teal);
+}
+
+.rv-subtitle {
+    font-size: 0.82rem;
+    color: var(--rv-ink-soft);
+    font-variant-numeric: tabular-nums;
+}
+
+.rv-stage {
+    position: relative;
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid var(--rv-border);
+    background: var(--rv-bg-inset);
+    overflow: hidden;
+}
+
+.rv-stage canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.rv-stage.is-interactive canvas {
+    touch-action: none;
+    cursor: grab;
+}
+
+.rv-stage.is-interactive canvas:active {
+    cursor: grabbing;
+}
+
+/* ── Controls & Tactile Chrome ──────────────────────────────────────────── */
+
+.rv-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    margin-top: 0.85rem;
+}
+
+.rv-controls-between {
+    justify-content: space-between;
+}
+
+.rv-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.42rem 0.82rem;
+    border-radius: 7px;
+    border: 1px solid var(--rv-border-strong);
+    background: var(--rv-bg-elev);
+    color: var(--rv-ink);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    box-shadow: 0 1px 0 var(--rv-border);
+    transition: transform 90ms ease, background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.rv-btn:hover {
+    border-color: var(--rv-teal);
+    color: var(--rv-teal);
+}
+
+.rv-btn:active {
+    transform: translateY(1px);
+}
+
+.rv-btn.is-primary {
+    background: var(--rv-teal);
+    border-color: var(--rv-teal);
+    color: #fff;
+}
+
+:root[data-edition="night"] .rv-btn.is-primary {
+    color: #10161a;
+}
+
+.rv-btn.is-primary:hover {
+    filter: brightness(1.08);
+    color: #fff;
+}
+
+:root[data-edition="night"] .rv-btn.is-primary:hover {
+    color: #10161a;
+}
+
+.rv-btn.is-active {
+    background: var(--rv-teal-soft);
+    border-color: var(--rv-teal);
+    color: var(--rv-teal);
+}
+
+.rv-btn.is-warn.is-active {
+    background: var(--rv-amber-soft);
+    border-color: var(--rv-amber);
+    color: var(--rv-amber);
+}
+
+.rv-btn.is-danger.is-active {
+    background: var(--rv-coral-soft);
+    border-color: var(--rv-coral);
+    color: var(--rv-coral);
+}
+
+.rv-btn-sm {
+    padding: 0.3rem 0.62rem;
+    font-size: 0.78rem;
+}
+
+/* Segmented pills */
+.rv-segmented {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 8px;
+    border: 1px solid var(--rv-border);
+    background: var(--rv-bg-inset);
+    gap: 2px;
+    flex-wrap: wrap;
+}
+
+.rv-segmented button {
+    appearance: none;
+    border: 0;
+    border-radius: 6px;
+    padding: 0.32rem 0.68rem;
+    background: transparent;
+    color: var(--rv-ink-soft);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.rv-segmented button:hover {
+    color: var(--rv-ink);
+}
+
+.rv-segmented button.is-active {
+    background: var(--rv-bg-elev);
+    color: var(--rv-teal);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+/* Ciechanowski-style physical range slider */
+.rv-slider-wrap {
+    flex: 1 1 200px;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 170px;
+}
+
+.rv-slider-label {
+    font-size: 0.8rem;
+    color: var(--rv-ink-soft);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.rv-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--rv-border);
+    outline: none;
+    cursor: pointer;
+}
+
+.rv-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--rv-bg-elev);
+    border: 2.5px solid var(--rv-teal);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+    cursor: grab;
+    transition: transform 110ms ease;
+}
+
+.rv-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+}
+
+.rv-slider::-webkit-slider-thumb:active {
+    cursor: grabbing;
+    transform: scale(1.18);
+}
+
+.rv-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--rv-bg-elev);
+    border: 2.5px solid var(--rv-teal);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+    cursor: grab;
+}
+
+/* Toggle switch */
+.rv-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--rv-ink);
+    cursor: pointer;
+    user-select: none;
+}
+
+.rv-toggle input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.rv-toggle-track {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--rv-border-strong);
+    transition: background-color 160ms ease;
+    flex-shrink: 0;
+}
+
+.rv-toggle-track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    transition: transform 160ms cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.rv-toggle input:checked + .rv-toggle-track {
+    background: var(--rv-teal);
+}
+
+.rv-toggle input:checked + .rv-toggle-track::after {
+    transform: translateX(16px);
+}
+
+.rv-toggle.is-warn input:checked + .rv-toggle-track {
+    background: var(--rv-coral);
+}
+
+/* Milestone pills */
+.rv-steps {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+    margin-top: 0.65rem;
+}
+
+.rv-step-pill {
+    appearance: none;
+    border: 1px solid var(--rv-border);
+    border-radius: 999px;
+    padding: 0.22rem 0.62rem;
+    background: var(--rv-bg-elev);
+    color: var(--rv-ink-soft);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 140ms ease;
+}
+
+.rv-step-pill:hover {
+    border-color: var(--rv-teal);
+    color: var(--rv-teal);
+}
+
+.rv-step-pill.is-active {
+    background: var(--rv-teal);
+    border-color: var(--rv-teal);
+    color: #fff;
+}
+
+:root[data-edition="night"] .rv-step-pill.is-active {
+    color: #10161a;
+}
+
+/* Caption / Live Readout Strip */
+.rv-readout {
+    margin-top: 0.75rem;
+    padding: 0.68rem 0.85rem;
+    border-radius: 8px;
+    border: 1px solid var(--rv-border);
+    background: var(--rv-bg-elev);
+    font-size: 0.85rem;
+    color: var(--rv-ink);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.rv-readout-tag {
+    display: inline-block;
+    padding: 0.12rem 0.48rem;
+    border-radius: 4px;
+    font-family: var(--rv-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    background: var(--rv-teal-soft);
+    color: var(--rv-teal);
+    margin-right: 0.4rem;
+    vertical-align: 1px;
+}
+
+.rv-readout-tag.is-amber {
+    background: var(--rv-amber-soft);
+    color: var(--rv-amber);
+}
+
+.rv-readout-tag.is-green {
+    background: var(--rv-green-soft);
+    color: var(--rv-green);
+}
+
+.rv-readout-tag.is-coral {
+    background: var(--rv-coral-soft);
+    color: var(--rv-coral);
+}
+
+.rv-mono {
+    font-family: var(--rv-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Viz 2: Latency Breakdown Bar ───────────────────────────────────────── */
+
+.rv-latency {
+    margin-top: 0.75rem;
+    padding: 0.65rem 0.8rem;
+    border-radius: 8px;
+    border: 1px solid var(--rv-border);
+    background: var(--rv-bg-elev);
+}
+
+.rv-latency-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.78rem;
+    color: var(--rv-ink-soft);
+    margin-bottom: 0.4rem;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.rv-latency-bar {
+    display: flex;
+    height: 12px;
+    border-radius: 999px;
+    overflow: hidden;
+    gap: 2px;
+    background: var(--rv-bg-inset);
+}
+
+.rv-latency-seg {
+    height: 100%;
+    transition: width 260ms ease, opacity 160ms ease;
+    cursor: default;
+}
+
+.rv-latency-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.85rem;
+    margin-top: 0.45rem;
+    font-size: 0.74rem;
+    color: var(--rv-ink-soft);
+}
+
+.rv-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    margin-right: 4px;
+    vertical-align: 0;
+}
+
+/* ── Viz 3: AudioSocket Byte Inspector ──────────────────────────────────── */
+
+.rv-byte-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 0.75rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid var(--rv-border);
+    background: var(--rv-bg-elev);
+    font-family: var(--rv-mono);
+    font-size: 0.76rem;
+}
+
+.rv-byte {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.22rem 0.36rem;
+    border-radius: 5px;
+    border: 1px solid var(--rv-border);
+    background: var(--rv-bg);
+    color: var(--rv-ink);
+    cursor: pointer;
+    transition: transform 90ms ease, border-color 120ms ease, background-color 120ms ease;
+    min-width: 2rem;
+    text-align: center;
+}
+
+.rv-byte:hover,
+.rv-byte.is-hot {
+    transform: translateY(-2px);
+    border-color: var(--rv-teal);
+    background: var(--rv-teal-soft);
+    color: var(--rv-teal);
+}
+
+.rv-byte.is-kind {
+    border-color: var(--rv-amber);
+    background: var(--rv-amber-soft);
+    color: var(--rv-amber);
+}
+
+.rv-byte.is-len {
+    border-color: var(--rv-purple);
+    background: var(--rv-purple-soft);
+    color: var(--rv-purple);
+}
+
+.rv-byte.is-payload {
+    border-color: var(--rv-border);
+}
+
+.rv-byte small {
+    font-size: 0.62rem;
+    opacity: 0.72;
+    line-height: 1.1;
+}
+
+.rv-uuid-banner {
+    margin-top: 0.65rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 8px;
+    border: 1px solid var(--rv-border);
+    background: var(--rv-bg-elev);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    font-size: 0.8rem;
+}
+
+.rv-uuid-chars span {
+    padding: 1px 1px;
+    border-radius: 3px;
+    transition: background-color 100ms ease, color 100ms ease;
+}
+
+.rv-uuid-chars span.is-hot {
+    background: var(--rv-teal);
+    color: #fff;
+}
+
+:root[data-edition="night"] .rv-uuid-chars span.is-hot {
+    color: #10161a;
+}
+
+/* ── Viz 4: DTMF Tactile Keypad Matrix ──────────────────────────────────── */
+
+.rv-dtmf-grid {
+    display: grid;
+    grid-template-columns: 205px minmax(0, 1fr);
+    gap: 0.9rem;
+    align-items: stretch;
+}
+
+@media (max-width: 40em) {
+    .rv-dtmf-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.rv-keypad-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0.7rem 0.65rem 0.65rem;
+    border-radius: 8px;
+    border: 1px solid var(--rv-border);
+    background: var(--rv-bg-elev);
+}
+
+.rv-keypad-matrix {
+    display: grid;
+    grid-template-columns: 38px repeat(3, 1fr);
+    gap: 5px;
+    align-items: center;
+}
+
+.rv-freq-col,
+.rv-freq-row {
+    font-family: var(--rv-mono);
+    font-size: 0.65rem;
+    color: var(--rv-ink-faint);
+    text-align: center;
+    transition: color 120ms ease, font-weight 120ms ease;
+}
+
+.rv-freq-row {
+    text-align: right;
+    padding-right: 3px;
+}
+
+.rv-freq-col.is-lit {
+    color: var(--rv-amber);
+    font-weight: 700;
+}
+
+.rv-freq-row.is-lit {
+    color: var(--rv-teal);
+    font-weight: 700;
+}
+
+.rv-key {
+    appearance: none;
+    height: 40px;
+    border-radius: 8px;
+    border: 1px solid var(--rv-border-strong);
+    background: var(--rv-bg);
+    color: var(--rv-ink);
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 0 var(--rv-border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    transition: transform 70ms ease, box-shadow 70ms ease, background-color 110ms ease, border-color 110ms ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.rv-key small {
+    font-size: 0.52rem;
+    letter-spacing: 0.08em;
+    color: var(--rv-ink-faint);
+    margin-top: 2px;
+}
+
+.rv-key:hover {
+    border-color: var(--rv-teal);
+}
+
+.rv-key.is-pressed,
+.rv-key:active {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 var(--rv-border);
+    background: var(--rv-teal);
+    border-color: var(--rv-teal);
+    color: #fff;
+}
+
+.rv-key.is-pressed small,
+.rv-key:active small {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+:root[data-edition="night"] .rv-key.is-pressed,
+:root[data-edition="night"] .rv-key:active {
+    color: #10161a;
+}
+
+:root[data-edition="night"] .rv-key.is-pressed small,
+:root[data-edition="night"] .rv-key:active small {
+    color: rgba(16, 22, 26, 0.72);
+}
+
+.rv-log-tail {
+    margin-top: 0.75rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid var(--rv-border);
+    background: var(--rv-bg-inset);
+    font-family: var(--rv-mono);
+    font-size: 0.73rem;
+    line-height: 1.5;
+    max-height: 5.5rem;
+    overflow-y: auto;
+    color: var(--rv-ink-soft);
+}
+
+.rv-log-line {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rv-log-line.is-ok {
+    color: var(--rv-green);
+}
+
+.rv-log-line.is-drop {
+    color: var(--rv-coral);
+}
+
+.rv-log-line.is-dedupe {
+    color: var(--rv-amber);
+}
+
+/* ── Viz 5: GSM PDU & DCS Bit Switchboard ───────────────────────────────── */
+
+.rv-pdu-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.65rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+@media (max-width: 34em) {
+    .rv-pdu-top {
+        grid-template-columns: 1fr;
+    }
+}
+
+.rv-text-input {
+    width: 100%;
+    padding: 0.44rem 0.7rem;
+    border-radius: 7px;
+    border: 1px solid var(--rv-border-strong);
+    background: var(--rv-bg-elev);
+    color: var(--rv-ink);
+    font-family: var(--rv-mono);
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 140ms ease;
+}
+
+.rv-text-input:focus {
+    border-color: var(--rv-teal);
+}
+
+.rv-dcs-panel {
+    margin-top: 0.75rem;
+    padding: 0.75rem 0.85rem;
+    border-radius: 8px;
+    border: 1px solid var(--rv-border);
+    background: var(--rv-bg-elev);
+}
+
+.rv-dcs-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.55rem;
+}
+
+.rv-dcs-bits {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 5px;
+}
+
+.rv-bit-btn {
+    appearance: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.36rem 0.2rem;
+    border-radius: 7px;
+    border: 1px solid var(--rv-border-strong);
+    background: var(--rv-bg);
+    color: var(--rv-ink);
+    font-family: var(--rv-mono);
+    cursor: pointer;
+    box-shadow: 0 2px 0 var(--rv-border);
+    transition: all 100ms ease;
+}
+
+.rv-bit-btn:hover {
+    border-color: var(--rv-teal);
+}
+
+.rv-bit-btn.is-one {
+    background: var(--rv-teal);
+    border-color: var(--rv-teal);
+    color: #fff;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+}
+
+:root[data-edition="night"] .rv-bit-btn.is-one {
+    color: #10161a;
+}
+
+.rv-bit-btn.is-class-bit.is-one {
+    background: var(--rv-amber);
+    border-color: var(--rv-amber);
+    color: #fff;
+}
+
+:root[data-edition="night"] .rv-bit-btn.is-class-bit.is-one {
+    color: #10161a;
+}
+
+.rv-bit-val {
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.rv-bit-idx {
+    font-size: 0.6rem;
+    opacity: 0.72;
+    margin-top: 2px;
+}
+
+.rv-pdu-hex-box {
+    margin-top: 0.7rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid var(--rv-border);
+    background: var(--rv-bg-inset);
+    font-family: var(--rv-mono);
+    font-size: 0.76rem;
+    line-height: 1.55;
+    word-break: break-all;
+}
+
+.rv-pdu-seg {
+    padding: 1px 3px;
+    border-radius: 3px;
+    cursor: default;
+}
+
+.rv-pdu-seg.is-smsc { background: rgba(128, 128, 128, 0.15); }
+.rv-pdu-seg.is-hdr { background: var(--rv-purple-soft); color: var(--rv-purple); }
+.rv-pdu-seg.is-dest { background: var(--rv-teal-soft); color: var(--rv-teal); }
+.rv-pdu-seg.is-dcs { background: var(--rv-amber-soft); color: var(--rv-amber); font-weight: 700; }
+.rv-pdu-seg.is-udl { background: var(--rv-green-soft); color: var(--rv-green); }
+.rv-pdu-seg.is-ud { background: transparent; color: var(--rv-ink); }
+.rv-pdu-seg.is-hot { outline: 2px solid var(--rv-teal); }
+
+.rv-noscript {
+    margin: 1.25rem 0;
+    padding: 0.85rem 1rem;
+    border-radius: 8px;
+    border: 1px solid rgba(91, 79, 67, 0.25);
+    border-left: 4px solid #c97d1d;
+    background: #fbf7ef;
+    font-size: 0.9rem;
+}
+
+:root[data-edition="night"] .rv-noscript {
+    background: #1d2429;
+    border-color: rgba(230, 222, 207, 0.18);
+    border-left-color: #e8ad5c;
+}

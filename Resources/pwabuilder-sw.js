@@ -1,6 +1,6 @@
 // This is the service worker with the Cache-first network
 
-const CACHE = "pwabuilder-precache-v2";
+const CACHE = "pwabuilder-precache-v3";
 const precacheFiles = [
   /* Add an array of files to precache for your app */
 ];
@@ -47,12 +47,31 @@ self.addEventListener("activate", function (event) {
 self.addEventListener("fetch", function (event) {
   if (event.request.method !== "GET") return;
 
-  // Never cache the live-ablation demo assets (module code, direction JSON,
-  // locally-mirrored model files). They change as the demo is tuned, and the
-  // stale-while-revalidate strategy below would otherwise serve a version one
-  // load behind — silently running old code/config. Always hit the network.
+  // Never cache interactive post assets (ablation demo, whats-in-a-ring visualisations).
+  // Stale-while-revalidate would otherwise serve a version one load behind.
   var url = new URL(event.request.url);
-  if (url.pathname.indexOf("/assets/posts/ablation/") === 0) return;
+  if (
+    url.pathname.indexOf("/assets/posts/ablation/") === 0 ||
+    url.pathname.indexOf("/assets/posts/whats-in-a-ring/") === 0
+  ) {
+    return;
+  }
+
+  // Network-first for HTML navigations so newly published/edited posts appear
+  // immediately instead of serving a stale cached page from the previous visit.
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      fetch(event.request)
+        .then(function (response) {
+          event.waitUntil(updateCache(event.request, response.clone()));
+          return response;
+        })
+        .catch(function () {
+          return fromCache(event.request);
+        })
+    );
+    return;
+  }
 
   event.respondWith(
     fromCache(event.request).then(

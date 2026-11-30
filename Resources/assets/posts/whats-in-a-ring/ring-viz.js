@@ -2296,7 +2296,7 @@
             '    <button type="button" data-mode="volte" class="is-active">VoLTE Out-of-Band (+RXDTMF)</button>' +
             '    <button type="button" data-mode="inband">Legacy In-Band Audio</button>' +
             "  </div>" +
-            '  <button type="button" class="rv-btn rv-btn-sm is-active" data-el="sound">Sound On</button>' +
+            '  <button type="button" class="rv-btn rv-btn-sm is-active" data-el="sound" aria-pressed="true">Sound On</button>' +
             "</div>" +
             '<div class="rv-dtmf-grid">' +
             '  <div class="rv-keypad-panel">' +
@@ -2343,6 +2343,8 @@
         let mode = "volte"; // "volte" | "inband"
         let soundOn = true;
         let audioCtx = null;
+        let audioOutput = null;
+        let soundRevision = 0;
 
         let activeKey = KEYS[4]; // Pre-select '5' (770 + 1336 Hz) matching post's +RXDTMF: 5
         let pressFlash = 0;
@@ -2351,13 +2353,19 @@
         let packets = []; // animated packets traversing pipeline
         let animTime = 0;
 
-        function playTone(fLow, fHigh) {
+        async function playTone(fLow, fHigh) {
             if (!soundOn) return;
+            const revision = soundRevision;
             try {
                 const AC = window.AudioContext || window.webkitAudioContext;
                 if (!AC) return;
-                if (!audioCtx) audioCtx = new AC();
-                if (audioCtx.state === "suspended") audioCtx.resume();
+                if (!audioCtx) {
+                    audioCtx = new AC();
+                    audioOutput = audioCtx.createGain();
+                    audioOutput.connect(audioCtx.destination);
+                }
+                if (audioCtx.state !== "running") await audioCtx.resume();
+                if (revision !== soundRevision) return;
 
                 const now = audioCtx.currentTime;
                 const gain = audioCtx.createGain();
@@ -2365,7 +2373,7 @@
                 gain.gain.linearRampToValueAtTime(0.08, now + 0.012);
                 gain.gain.setValueAtTime(0.08, now + 0.14);
                 gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
-                gain.connect(audioCtx.destination);
+                gain.connect(audioOutput);
 
                 const o1 = audioCtx.createOscillator();
                 const o2 = audioCtx.createOscillator();
@@ -2377,6 +2385,7 @@
                 o2.connect(gain);
                 o1.start(now);
                 o2.start(now);
+                o1.onended = function () { gain.disconnect(); };
                 o1.stop(now + 0.22);
                 o2.stop(now + 0.22);
             } catch (err) {
@@ -2827,23 +2836,9 @@
             }
         }
 
-        matrixEl.addEventListener("pointerdown", function (e) {
+        matrixEl.addEventListener("click", function (e) {
             const btn = e.target.closest(".rv-key");
             if (!btn) return;
-            const r = Number(btn.dataset.r);
-            const c = Number(btn.dataset.c);
-            btn.classList.add("is-pressed");
-            setTimeout(function () {
-                btn.classList.remove("is-pressed");
-            }, 150);
-            triggerKey(KEYS[r * 3 + c]);
-        });
-
-        matrixEl.addEventListener("keydown", function (e) {
-            if (e.key !== "Enter" && e.key !== " ") return;
-            const btn = e.target.closest(".rv-key");
-            if (!btn) return;
-            e.preventDefault();
             const r = Number(btn.dataset.r);
             const c = Number(btn.dataset.c);
             btn.classList.add("is-pressed");
@@ -2866,6 +2861,9 @@
 
         soundBtn.addEventListener("click", function () {
             soundOn = !soundOn;
+            soundRevision++;
+            if (audioOutput) audioOutput.gain.value = soundOn ? 1 : 0;
+            soundBtn.setAttribute("aria-pressed", String(soundOn));
             soundBtn.textContent = soundOn ? "Sound On" : "Muted";
             soundBtn.classList.toggle("is-active", soundOn);
         });

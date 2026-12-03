@@ -166,16 +166,116 @@ body.is-sky-live {
     transform: scale(1.18);
 }
 
-/* Far ridges sit in haze; near ones are darker. Night deepens every layer a little. */
-.ridge-0 { fill: #2a677e; fill: color-mix(in oklab, #2a677e, #123546 calc(var(--night) * 40%)); }
-.ridge-1 { fill: #1d5269; fill: color-mix(in oklab, #1d5269, #0e2a3a calc(var(--night) * 40%)); }
-.ridge-2 { fill: #174a61; fill: color-mix(in oklab, #174a61, #0a2130 calc(var(--night) * 40%)); }
-.ridge-3 { fill: #143f54; fill: color-mix(in oklab, #143f54, #071a26 calc(var(--night) * 40%)); }
+/* ── The range ───────────────────────────────────────────────────────────
+ * The Flatirons are printed a different way each day (see delight.js). The
+ * sidebar's teal is the paper and the drawing is mostly in cream; night
+ * deepens the paper and cools the cream, and dusk warms the rock.
+ */
+.sky {
+    --paper: #1a5b74;
+    --paper: color-mix(in srgb, #1a5b74, #081d2b calc(var(--night) * 25%));
+    --cream: #f6ecd4;
+    --cream: color-mix(in srgb, #f6ecd4, #9dbccd calc(var(--night) * 50%));
+    --slab: var(--cream);
+    --slab: color-mix(in srgb, var(--cream), #f0a27e calc(var(--twilight) * 45%));
+    --face: #2f6b82;
+    --face: color-mix(in srgb, color-mix(in srgb, var(--paper), #fff 10%), #f0a27e calc(var(--twilight) * 26%));
+    --gold: #d9b66c;
+    --gold: color-mix(in srgb, #d9b66c, #c9b98c calc(var(--night) * 100%));
+    --draft: #eef6f8;
+    --draft: color-mix(in srgb, #eef6f8, #c5d9e3 calc(var(--night) * 100%));
+    --stamp-sky: #1f6a86;
+    --stamp-sky: color-mix(in srgb, color-mix(in srgb, #1f6a86, #4f8590 calc(var(--twilight) * 100%)), #123f54 calc(var(--night) * 100%));
+}
 
-/* The slabs catch the light; their north edges fall into shade. */
-.flatiron { fill: #3d7b91; fill: color-mix(in oklab, #3d7b91, #1c4658 calc(var(--night) * 40%)); }
-.flatiron-crack { fill: none; stroke: #2a6379; stroke-width: 1; stroke-linecap: round; opacity: 0.55; }
-.flatiron-shade { fill: #2a6379; fill: color-mix(in oklab, #2a6379, #143a4b calc(var(--night) * 40%)); }
+.ink-sky { opacity: calc(0.75 - var(--night) * 0.25); }
+
+.sky-note { font-family: "Latin Modern", Georgia, serif; font-style: italic; }
+.sky-caps { font-family: "PT Sans", Helvetica, Arial, sans-serif; letter-spacing: 0.24em; }
+
+.sky-sun, .sky-moon { opacity: 1; }
+.sky-sun.is-down, .sky-moon.is-down { opacity: 0; }
+.sky.is-live .sky-sun, .sky.is-live .sky-moon { transition: transform 1.6s cubic-bezier(0.5, 0, 0.25, 1), opacity 0.8s ease; }
+
+/* On phones the range stands in a band of its own along the foot of the header. */
+@media (max-width: 47.999em) {
+    .sidebar {
+        padding-bottom: 7rem;
+    }
+}
+
+/* The type is set to suit the day's print. */
+@media (min-width: 48em) {
+    .sidebar[data-range="title"] .sidebar-sticky {
+        top: 1rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .sidebar[data-range="title"] .sidebar-about h1 {
+        font-size: 2.5rem;
+        letter-spacing: 0.14em;
+        margin-right: -0.14em;
+        text-transform: uppercase;
+    }
+
+    .sidebar[data-range="title"] #random-lead {
+        font-family: "Latin Modern", Georgia, serif;
+        font-style: italic;
+        font-size: 1rem;
+        margin-bottom: clamp(0rem, 100vh - 24rem, 16.4rem);
+    }
+
+    .sidebar[data-range="title"] .sidebar-nav {
+        font-variant: small-caps;
+        letter-spacing: 0.08em;
+        align-items: center;
+    }
+
+    .sidebar[data-range="exlibris"] .sidebar-sticky {
+        text-align: center;
+    }
+
+    .sidebar[data-range="exlibris"] .sidebar-about {
+        margin-bottom: 2.4rem;
+    }
+
+    .sidebar[data-range="exlibris"] .sidebar-about h1 {
+        font-size: 2.25rem;
+        margin-bottom: 0.2rem;
+    }
+
+    .sidebar[data-range="exlibris"] #random-lead {
+        font-family: "Latin Modern", Georgia, serif;
+        font-style: italic;
+        font-size: 0.95rem;
+        margin-bottom: 0;
+    }
+
+    .sidebar[data-range="exlibris"] .sidebar-nav {
+        align-items: center;
+    }
+
+    .sidebar[data-range="gilt"] .sidebar-sticky {
+        right: 1.6rem;
+        bottom: 1.6rem;
+        left: 1.6rem;
+    }
+}
+
+.sidebar[data-range="gilt"],
+.sidebar[data-range="gilt"] a,
+.sidebar[data-range="gilt"] .sidebar-about h1,
+.sidebar[data-range="gilt"] .sidebar-search {
+    color: #e3c684;
+}
+
+.sidebar[data-range="gilt"] #random-lead,
+.sidebar[data-range="gilt"] .copyright {
+    color: rgba(227, 198, 132, 0.7);
+}
 
 .ridge-layer {
     transform: translateX(calc(var(--drift, 0) * var(--depth, 0) * 1px));
@@ -195,6 +295,44 @@ body.is-sky-live {
     z-index: 2; /* above the sidebar's text block, which covers the whole header on phones */
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
+}
+
+/* The plate is a button: hovering it, or reaching it with the keyboard,
+ * sets the name of the place in the banner; a tap shows it for a moment. */
+.sky-plate {
+    position: absolute;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: default;
+    z-index: 2; /* with the orb, which comes after it and so stays on top */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.sky-plate[hidden] {
+    display: none;
+}
+
+.sky-plate:focus-visible {
+    outline-offset: -4px;
+}
+
+.sky-exlibris,
+.sky-place {
+    transition: opacity 240ms ease;
+}
+
+.sky-place {
+    opacity: 0;
+}
+
+.sky.is-named .sky-place {
+    opacity: 1;
+}
+
+.sky.is-named .sky-exlibris {
+    opacity: 0;
 }
 
 .sky-orb[hidden] {

@@ -21,6 +21,7 @@ VERSIONED_ASSET_PATHS = [
     "Resources/assets/press.js",
     "Resources/assets/delight.css",
     "Resources/assets/delight.js",
+    "Resources/assets/plates.js",
     "Resources/assets/tz-places.json",
     "Resources/manifest.json",
     "Resources/pwabuilder-sw-register.js",

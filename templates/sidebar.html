@@ -18,6 +18,14 @@
 </div>
 
 <script>
+// The header is a bookplate. It was first printed nine other ways, which
+// ?range=poster and the rest still show. (delight.js does the drawing.)
+(function () {
+    var ranges = ["title", "headpiece", "exlibris", "notebook", "letterpress", "stamp", "gilt", "poster", "drafting", "oneline"];
+    var asked = new URLSearchParams(location.search).get("range");
+    document.querySelector(".sidebar").dataset.range = ranges.indexOf(asked) >= 0 ? asked : "exlibris";
+})();
+
 let phrases = [
     "Something Funny", "Veni, vidi, vici", "Alea iacta est", "In vino veritas", "Acta, non verba", "Castigat ridendo mores",
     "Cui bono?", "Memento vivere", "अहम् ब्रह्मास्मि", "अनुगच्छतु प्रवाहं", "चरन्मार्गान्विजानाति", "coq de cheval", "我愛啤酒"

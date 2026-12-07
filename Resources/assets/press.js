@@ -28,7 +28,10 @@
   if (!content || !sidebar || !window.CanvasRenderingContext2D) return;
 
   const INK = "rgb(38, 33, 29)";
+  const CHALK = "rgb(236, 231, 218)";
+  const CHALK_DUST = "rgb(219, 214, 200)";
   const CHUNK = 1024; // height of each canvas down the margin, in CSS pixels
+  const isChalk = () => document.documentElement.dataset.edition === "night";
   const LEAF = 512; // and on the open page, which is wider
   const STEP = 1.5; // spacing of points along the pen's route
   const NIB = 2.6; // width of the nib, for a hand of TITLE_SCALE
@@ -58,6 +61,8 @@
   let margin = null; // the sheet down the right of the text
   let page = null; // the open page, past the end
   let quill = null; // the drawn feather, and the parts of it that move
+  let chalk = null; // the drawn stick of blackboard chalk, for night edition
+  let tool = null; // whichever drawing tool (quill or chalk) is in hand
   let pen = null;
   let motion = null;
   let progress = 0; // fraction of the margin written, kept across rebuilds
@@ -736,10 +741,15 @@
 
   function stroke(sh, pts, first, only) {
     const t = sh.track;
-    const half = sh.nib / 2;
+    const chalkboard = isChalk();
+    const half = (sh.nib / 2) * (chalkboard ? 1.28 : 1);
     // On their side, the letters are cut with the nib turned with them.
     const angle = (i) => (t.face[i] ? NIB_ANGLE + Math.PI / 2 : NIB_ANGLE);
-    const width = (i, side) => t.ink[i] * (1 + 0.6 * (hash(i * 1.37 + side * 17.1) - 0.5) + 0.3 * wander(i / 2.2 + side * 40));
+    const width = (i, side) =>
+      t.ink[i] *
+      (1 +
+        (chalkboard ? 0.72 : 0.6) * (hash(i * 1.37 + side * 17.1) - 0.5) +
+        (chalkboard ? 0.36 : 0.3) * wander(i / 2.2 + side * 40));
     const edge = ([, , i, f], side) => {
       let w = width(i, side);
       if (f) w += (width(i + 1, side) - w) * f;
@@ -754,17 +764,19 @@
     }
     const { dpr, chunk } = sh;
     const fine = half / (NIB / 2);
-    const spill = 4 + half * 1.5; // a broad coat reaches further across a strip's edge
+    const spill = (chalkboard ? 9 : 4) + half * 1.8; // a broad coat or chalk dust reaches further across a strip's edge
     for (let c = Math.floor((top - spill) / chunk); c <= Math.floor((bottom + spill) / chunk); c++) {
       if (only !== undefined && c !== only) continue;
       const g = chunkAt(sh, c);
       if (!g) continue;
       if (sh.inked) sh.inked.add(c);
       g.setTransform(dpr, 0, 0, dpr, 0, -c * chunk * dpr);
-      g.fillStyle = g.strokeStyle = INK;
+      g.fillStyle = g.strokeStyle = chalkboard ? CHALK : INK;
       // On the last layer the coats are thin washes, one over another.
       const wash = sh.level === COAT_LAYERS ? COAT_WASH : 1;
-      g.globalAlpha = wash;
+      // Chalk starts slightly dusty so retraced coats pile up brighter and
+      // thicker on the slate, mirroring ink darkening on paper.
+      g.globalAlpha = chalkboard ? wash * (sh.coat ? 0.62 : 0.74) : wash;
       g.beginPath();
       pts.forEach((pt, k) => {
         const [ex, ey] = edge(pt, 1);
@@ -777,54 +789,117 @@
       g.closePath();
       g.fill();
 
-      // Hairlines, where the nib travels edge-on.
+      // Hairlines (for the nib) or powdery core ridge (for the chalk).
       g.lineJoin = g.lineCap = "round";
       for (let k = 1; k < pts.length; k++) {
         const [x0, y0] = pts[k - 1];
         const [x1, y1, i] = pts[k];
-        g.lineWidth = (0.35 + 0.35 * t.ink[i]) * fine;
+        g.lineWidth = (chalkboard ? 0.55 + 0.55 * t.ink[i] : 0.35 + 0.35 * t.ink[i]) * fine;
         g.beginPath();
         g.moveTo(x0, y0);
         g.lineTo(x1, y1);
         g.stroke();
       }
 
-      // Here and there the ink creeps out along a fibre of the paper.
-      g.lineWidth = 0.3;
-      g.globalAlpha = 0.45 * wash;
-      for (const pt of pts) {
-        const [x, y, i, f] = pt;
-        if (f || i <= first || hash(i * 5.31 + 2.7) > 0.04 * t.ink[i]) continue;
-        const side = hash(i * 2.1) < 0.5 ? 1 : -1;
-        const a = angle(i) + side * (Math.PI / 2) + (hash(i * 3.3) - 0.5) * 1.4;
-        const [ex, ey] = edge(pt, side);
-        const len = (0.8 + 2.2 * hash(i * 7.7)) * fine;
-        g.beginPath();
-        g.moveTo(x + ex, y + ey);
-        g.lineTo(x + ex + Math.cos(a) * len, y + ey + Math.sin(a) * len);
-        g.stroke();
-      }
-      g.globalAlpha = 1;
+      if (chalkboard) {
+        // Chalk dust and micro-splatter scattering off the stroke, with a
+        // slight downward bias as crumbs fall down the slate.
+        g.fillStyle = CHALK_DUST;
+        const dustRate = sh.coat ? 0.28 : 0.22;
+        for (const pt of pts) {
+          const [x, y, i, f] = pt;
+          if (f || i <= first) continue;
+          const seed = i * 5.31 + (sh.coat || 0) * 19.7;
+          if (hash(seed + 2.7) > dustRate * (0.65 + 0.55 * t.ink[i])) continue;
+          const count = hash(seed + 8.1) < 0.32 ? 2 : 1;
+          for (let d = 0; d < count; d++) {
+            const s = seed + d * 41.3;
+            const side = hash(s + 2.1) < 0.5 ? 1 : -1;
+            const [ex, ey] = edge(pt, side);
+            const spread = (1.1 + 4.2 * hash(s + 7.7) ** 1.6) * fine * (1 + 0.14 * (sh.coat || 0));
+            const dir = angle(i) + side * (Math.PI / 2) + (hash(s + 3.3) - 0.5) * 1.9;
+            const fall = (0.3 + 2.2 * hash(s + 9.4) ** 2) * fine;
+            const r = (0.28 + 0.68 * hash(s + 5.5) ** 1.4) * fine;
+            g.globalAlpha = (0.2 + 0.52 * hash(s + 6.9)) * wash;
+            g.beginPath();
+            g.ellipse(
+              x + ex + Math.cos(dir) * spread,
+              y + ey + Math.sin(dir) * spread + fall,
+              r,
+              r * (0.65 + 0.5 * hash(s + 4.2)),
+              hash(s + 1.1) * Math.PI,
+              0,
+              Math.PI * 2,
+            );
+            g.fill();
+          }
+        }
+        g.globalAlpha = 1;
 
-      // Where the nib runs dry, the ink doesn't quite take; a later coat
-      // goes over the gaps.
-      g.globalCompositeOperation = "destination-out";
-      for (const [x, y, i, f] of pts) {
-        if (f || sh.coat) continue;
-        const dry = 0.05 + 0.7 * Math.max(0, 0.95 - t.ink[i]) ** 1.4;
-        if (hash(i * 3.13 + 11.3) > dry) continue;
-        const a = angle(i);
-        const across = (hash(i * 9.1) - 0.5) * 1.5 * fine;
-        g.globalAlpha = 0.5 + 0.5 * hash(i * 4.4);
-        g.beginPath();
-        g.ellipse(
-          x + Math.cos(a) * half * across, y + Math.sin(a) * half * across,
-          (0.3 + 0.5 * hash(i * 6.2)) * fine, (0.25 + 0.3 * hash(i * 8.8)) * fine, a, 0, Math.PI * 2,
-        );
-        g.fill();
+        // Blackboard tooth: fine slate pores showing through the chalk dust.
+        // Retraced coats punch fewer holes so repeated passes build a dense smudge.
+        g.globalCompositeOperation = "destination-out";
+        const grainRate = sh.coat ? Math.max(0.08, 0.26 - sh.coat * 0.04) : 0.62;
+        for (const [x, y, i, f] of pts) {
+          if (f) continue;
+          const seed = i * 3.13 + (sh.coat || 0) * 13.1;
+          if (hash(seed + 11.3) > grainRate) continue;
+          const a = angle(i);
+          const across = (hash(seed + 9.1) - 0.5) * 1.9 * fine;
+          const along = (hash(seed + 2.3) - 0.5) * 1.4 * fine;
+          g.globalAlpha = (0.28 + 0.5 * hash(seed + 4.4)) * (sh.coat ? 0.55 : 1);
+          g.beginPath();
+          g.ellipse(
+            x + Math.cos(a) * half * across + along,
+            y + Math.sin(a) * half * across,
+            (0.26 + 0.55 * hash(seed + 6.2)) * fine,
+            (0.2 + 0.36 * hash(seed + 8.8)) * fine,
+            a + hash(seed + 1.7),
+            0,
+            Math.PI * 2,
+          );
+          g.fill();
+        }
+        g.globalCompositeOperation = "source-over";
+        g.globalAlpha = 1;
+      } else {
+        // Here and there the ink creeps out along a fibre of the paper.
+        g.lineWidth = 0.3;
+        g.globalAlpha = 0.45 * wash;
+        for (const pt of pts) {
+          const [x, y, i, f] = pt;
+          if (f || i <= first || hash(i * 5.31 + 2.7) > 0.04 * t.ink[i]) continue;
+          const side = hash(i * 2.1) < 0.5 ? 1 : -1;
+          const a = angle(i) + side * (Math.PI / 2) + (hash(i * 3.3) - 0.5) * 1.4;
+          const [ex, ey] = edge(pt, side);
+          const len = (0.8 + 2.2 * hash(i * 7.7)) * fine;
+          g.beginPath();
+          g.moveTo(x + ex, y + ey);
+          g.lineTo(x + ex + Math.cos(a) * len, y + ey + Math.sin(a) * len);
+          g.stroke();
+        }
+        g.globalAlpha = 1;
+
+        // Where the nib runs dry, the ink doesn't quite take; a later coat
+        // goes over the gaps.
+        g.globalCompositeOperation = "destination-out";
+        for (const [x, y, i, f] of pts) {
+          if (f || sh.coat) continue;
+          const dry = 0.05 + 0.7 * Math.max(0, 0.95 - t.ink[i]) ** 1.4;
+          if (hash(i * 3.13 + 11.3) > dry) continue;
+          const a = angle(i);
+          const across = (hash(i * 9.1) - 0.5) * 1.5 * fine;
+          g.globalAlpha = 0.5 + 0.5 * hash(i * 4.4);
+          g.beginPath();
+          g.ellipse(
+            x + Math.cos(a) * half * across, y + Math.sin(a) * half * across,
+            (0.3 + 0.5 * hash(i * 6.2)) * fine, (0.25 + 0.3 * hash(i * 8.8)) * fine, a, 0, Math.PI * 2,
+          );
+          g.fill();
+        }
+        g.globalCompositeOperation = "source-over";
+        g.globalAlpha = 1;
       }
-      g.globalCompositeOperation = "source-over";
-      g.globalAlpha = 1;
     }
   }
 
@@ -899,7 +974,8 @@
     }
   }
 
-  // Ink pools a little where the pen rests before moving on.
+  // Ink pools a little where the pen rests before moving on; in night edition,
+  // the chalk taps down a dusty puff with scattered crumbs.
   function blot(sh, v, only) {
     const t = sh.track;
     const [x, y, i] = inkAt(t, v);
@@ -911,6 +987,40 @@
     if (only === undefined && sh.blocks) sh.blots.push(v);
     const k = sh.nib / NIB;
     g.setTransform(sh.dpr, 0, 0, sh.dpr, 0, -c * sh.chunk * sh.dpr);
+    if (isChalk()) {
+      // Soft chalk dab at the contact point, plus a spray of fine chalk dust.
+      g.fillStyle = CHALK;
+      for (let j = 0; j < 4; j++) {
+        const r = hash(v * 0.37 + j * 13.7);
+        const q = hash(v * 0.91 + j * 5.3);
+        g.globalAlpha = 0.28 + 0.24 * r;
+        g.beginPath();
+        g.ellipse(x + (r - 0.5) * 2.2 * k, y + (q - 0.5) * 2.2 * k, (1.1 + r * 1.2) * k, (0.9 + q * 1.1) * k, r * Math.PI, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.fillStyle = CHALK_DUST;
+      for (let j = 0; j < 14; j++) {
+        const s = v * 0.73 + j * 29.1;
+        const ang = hash(s) * Math.PI * 2;
+        const dist = (1.8 + 7.5 * hash(s + 3.1) ** 1.35) * k;
+        const fall = (0.4 + 3.4 * hash(s + 7.7) ** 1.8) * k;
+        const rad = (0.28 + 0.78 * hash(s + 11.3) ** 1.5) * k;
+        g.globalAlpha = 0.22 + 0.5 * hash(s + 5.9);
+        g.beginPath();
+        g.ellipse(
+          x + Math.cos(ang) * dist,
+          y + Math.sin(ang) * dist + fall,
+          rad,
+          rad * (0.65 + 0.5 * hash(s + 2.2)),
+          ang,
+          0,
+          Math.PI * 2,
+        );
+        g.fill();
+      }
+      g.globalAlpha = 1;
+      return;
+    }
     g.fillStyle = INK;
     // A few overlapping drops, so the pool has an uneven edge.
     for (let j = 0; j < 4; j++) {
@@ -1190,6 +1300,90 @@
     return parts;
   }
 
+  // A solid white stick of mathematician's chalk (Hagoromo-style), drawn along
+  // +x from its worn tip at the origin to its snapped end near x = 66.
+  function drawChalk() {
+    const rand = seeded(1912);
+    const svg = el("svg", { class: "press-quill press-chalk", width: 1, height: 1, "aria-hidden": "true", focusable: "false" });
+    const defs = el("defs", {}, svg);
+    // Gentle cylindrical lighting across the solid white chalk stick.
+    const grad = el("linearGradient", { id: "press-chalk-body", x1: "0%", y1: "0%", x2: "0%", y2: "100%" }, defs);
+    el("stop", { offset: "0%", "stop-color": "#ffffff" }, grad);
+    el("stop", { offset: "38%", "stop-color": "#f6f4ee" }, grad);
+    el("stop", { offset: "78%", "stop-color": "#e5e2d9" }, grad);
+    el("stop", { offset: "100%", "stop-color": "#cfcbbF" }, grad);
+
+    const root = el("g", {}, svg);
+    const body = el("g", {}, root);
+
+    // Solid white chalk stick silhouette with a softly worn writing tip.
+    el(
+      "path",
+      {
+        d:
+          "M0.15 -0.35 " +
+          "Q3.5 -3.7 9.5 -4.0 " +
+          "L64.5 -4.1 " +
+          "Q66.2 -4.1 66.8 -2.1 " +
+          "Q67.3 0.2 66.6 2.3 " +
+          "Q66.0 4.1 64.5 4.1 " +
+          "L10.0 4.0 " +
+          "Q4.0 3.7 0.25 1.15 " +
+          "Q-0.25 0.45 0.15 -0.35 Z",
+        fill: "url(#press-chalk-body)",
+      },
+      body,
+    );
+
+    // Bright powdery highlight along the worn tip facet.
+    el(
+      "path",
+      {
+        d: "M0.3 -0.2 Q3.6 -3.3 9.2 -3.6 Q10.6 -0.2 8.4 2.4 Q3.6 2.9 0.4 1.0 Z",
+        fill: "#ffffff",
+        opacity: 0.72,
+      },
+      body,
+    );
+
+    // Subtle circular end-face at the back of the chalk cylinder.
+    el(
+      "ellipse",
+      {
+        cx: 64.8,
+        cy: 0,
+        rx: 2.0,
+        ry: 4.05,
+        fill: "#ebe8df",
+        stroke: "#d5d1c6",
+        "stroke-width": 0.35,
+      },
+      body,
+    );
+
+    // Faint matte chalk pores and tiny white dust specks near the tip.
+    for (let i = 0; i < 14; i++) {
+      const cx = 3 + rand() * 59;
+      const cy = (rand() - 0.5) * 6.4;
+      el("circle", { cx: r2(cx), cy: r2(cy), r: r2(0.2 + rand() * 0.32), fill: rand() < 0.55 ? "#ffffff" : "#d0ccc0", opacity: r2(0.28 + rand() * 0.35) }, body);
+    }
+    for (let i = 0; i < 6; i++) {
+      el(
+        "circle",
+        {
+          cx: r2(-1.4 + rand() * 5.2),
+          cy: r2((rand() - 0.5) * 7.2),
+          r: r2(0.22 + rand() * 0.42),
+          fill: "#f5f3ec",
+          opacity: r2(0.35 + rand() * 0.45),
+        },
+        body,
+      );
+    }
+
+    return { svg, root, body, joints: [], clumps: [], isChalk: true };
+  }
+
   // ------------------------------------------------------------ the flutter
   //
   // The feather answers to the nib's travel over the paper. Speed stirs its
@@ -1219,8 +1413,10 @@
   // Bring every moving part to rest.
   function rest() {
     Object.assign(motion, { vx: 0, vy: 0, energy: 0, gust: 0, bend: 0, spin: 0, press: 0 });
-    for (const j of quill.joints) j.g.removeAttribute("transform");
-    for (const c of quill.clumps) c.g.removeAttribute("transform");
+    if (!tool) return;
+    for (const j of tool.joints) j.g.removeAttribute("transform");
+    for (const c of tool.clumps) c.g.removeAttribute("transform");
+    if (tool.body) tool.body.removeAttribute("transform");
   }
 
   // Advance the feather by dt, the nib moving at (vx, vy) over the paper and
@@ -1265,13 +1461,22 @@
   }
 
   function pose(energy) {
+    if (!tool) return;
     const { clock, phase, bend, press } = motion;
-    quill.joints.forEach((j, i) => {
+    if (tool.isChalk) {
+      // Rigid chalk doesn't flex like a feather; it vibrates subtly against
+      // the grain of the slate when driven briskly.
+      const chatter = energy * 0.45 * Math.sin(phase * 2.1);
+      const nod = press * 1.1 + bend * 0.08;
+      tool.body.setAttribute("transform", `translate(0 ${chatter.toFixed(2)}) rotate(${nod.toFixed(2)})`);
+      return;
+    }
+    tool.joints.forEach((j, i) => {
       // Bearing down on a heavy stroke bows the shaft a little.
       const a = bend * j.share + energy * 0.5 * wander(clock * 2.9 - i * 0.5) + press * j.share * 2.4;
       j.g.setAttribute("transform", `rotate(${a.toFixed(3)} ${j.x} ${j.y})`);
     });
-    for (const c of quill.clumps) {
+    for (const c of tool.clumps) {
       // Each clump tilts about its root, and narrows a touch as it turns out
       // of the plane of the page.
       const ripple = Math.sin(phase - c.u * 0.21 + c.side);
@@ -1324,7 +1529,7 @@
     const bx = Math.round(sx * dpr) / dpr;
     const by = Math.round(sy * dpr) / dpr;
     pen.style.transform = `translate(${bx}px, ${by}px)`;
-    quill.root.setAttribute(
+    tool.root.setAttribute(
       "transform",
       `translate(${r2(sx - bx)} ${r2(sy - by)}) rotate(${(-turn).toFixed(3)}) ` +
         `scale(${(size * (1 + 0.03 * lift)).toFixed(4)})`,
@@ -1639,11 +1844,12 @@
     s.visibility = e >= 1 ? "hidden" : "";
   }
 
-  // Colour the fresh sheet like the paper behind the foot of the article,
-  // which shades very slightly down the length of the page.
+  // Colour the fresh sheet like the paper (or slate blackboard) behind the
+  // foot of the article, which shades very slightly down the length of the page.
   function tint(sh) {
-    const top = [247, 242, 233];
-    const foot = [245, 239, 228];
+    const chalkboard = isChalk();
+    const top = chalkboard ? [23, 28, 32] : [247, 242, 233];
+    const foot = chalkboard ? [19, 24, 28] : [245, 239, 228];
     const height = document.documentElement.scrollHeight || 1;
     const shade = (y) => top.map((v, i) => Math.round(mix(v, foot[i], clamp(y / height, 0, 1))));
     const a = shade(scrollY);
@@ -1898,9 +2104,16 @@
     page.start = penAt(page.track, 0);
     paper = paperV = 0;
 
-    // The feather is drawn once, and only put back after a change of layout.
-    if (!quill) quill = drawQuill();
-    pen = quill.svg;
+    // The feather (day) or chalk stick (night) is drawn once and swapped on
+    // edition changes.
+    if (isChalk()) {
+      if (!chalk) chalk = drawChalk();
+      tool = chalk;
+    } else {
+      if (!quill) quill = drawQuill();
+      tool = quill;
+    }
+    pen = tool.svg;
     document.body.appendChild(pen);
     motion = { vx: 0, vy: 0, phase: 0, clock: Math.random() * 100 };
     rest();
@@ -1964,6 +2177,15 @@
   addEventListener("touchcancel", onTouchEnd, { passive: true });
   addEventListener("touchmove", onTouchMove, { passive: true });
   if (window.ResizeObserver) new ResizeObserver(rebuild).observe(content);
+  if (window.MutationObserver) {
+    let lastEdition = isChalk();
+    new MutationObserver(() => {
+      const nowChalk = isChalk();
+      if (nowChalk === lastEdition) return;
+      lastEdition = nowChalk;
+      if (loaded) build();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-edition"] });
+  }
   // Draw at once when everything has arrived; later changes of layout wait
   // a moment for things to settle.
   Promise.all([document.fonts.ready, assets]).then(() => {

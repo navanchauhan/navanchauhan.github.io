@@ -1749,6 +1749,7 @@
       { t: "Browse by tag", s: "tags topics", hint: "Page", u: "/tags/" },
       { t: "About", s: "links contact", hint: "Page", u: "/about/" },
       { t: "Colophon", s: "how this site is made", hint: "Page", u: "/colophon/" },
+      { t: "Components", s: "styles specimen design system ui kit", hint: "Page", u: "/components/" },
       { t: "RSS feed", s: "subscribe atom", hint: "Feed", u: "/feed.rss" },
       { t: "Let it snow", s: "send it ski winter", hint: "❄", secret: true, run: letItSnow },
     ];
@@ -1969,6 +1970,108 @@
   }
 
 
+  /* ── Hover-peek footnotes & marginalia cards ─────────────────────────── */
+
+  function initNotePopovers() {
+    let popover = null;
+    let hideTimer = null;
+    let activeTrigger = null;
+
+    function closePopover() {
+      if (!popover) return;
+      popover.classList.remove("is-open");
+      const dead = popover;
+      popover = null;
+      activeTrigger = null;
+      setTimeout(() => dead.remove(), 160);
+    }
+
+    function openPopover(trigger, label, htmlContent) {
+      clearTimeout(hideTimer);
+      if (activeTrigger === trigger && popover) return;
+      if (popover) popover.remove();
+
+      popover = html("div", "note-popover");
+      popover.setAttribute("role", "tooltip");
+      if (label) popover.appendChild(html("span", "note-popover-label", label));
+      const body = html("div");
+      body.innerHTML = htmlContent;
+      body.querySelectorAll(".footnoteBackLink, a[href^='#fnref']").forEach((back) => back.remove());
+      popover.appendChild(body);
+      doc.body.appendChild(popover);
+      activeTrigger = trigger;
+
+      const rect = trigger.getBoundingClientRect();
+      const popRect = popover.getBoundingClientRect();
+      const pad = 12;
+      let left = rect.left + rect.width / 2 - popRect.width / 2;
+      left = clamp(left, pad, innerWidth - popRect.width - pad);
+      let top = rect.bottom + 8;
+      if (top + popRect.height > innerHeight - pad) top = Math.max(pad, rect.top - popRect.height - 8);
+      popover.style.left = `${Math.round(left)}px`;
+      popover.style.top = `${Math.round(top)}px`;
+
+      popover.addEventListener("pointerenter", () => clearTimeout(hideTimer));
+      popover.addEventListener("pointerleave", () => {
+        hideTimer = setTimeout(closePopover, 160);
+      });
+      requestAnimationFrame(() => popover && popover.classList.add("is-open"));
+    }
+
+    function scheduleClose() {
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(closePopover, 180);
+    }
+
+    // Standard Markdown / HTML footnote references.
+    doc.querySelectorAll('sup a[href^="#"], a.footnote-ref[href^="#"]').forEach((link) => {
+      const id = decodeURIComponent(link.getAttribute("href").slice(1));
+      if (!id) return;
+      const target = doc.getElementById(id);
+      if (!target) return;
+      const show = () => openPopover(link, `Footnote ${link.textContent.trim()}`, target.innerHTML);
+      link.addEventListener("pointerenter", show);
+      link.addEventListener("focus", show);
+      link.addEventListener("pointerleave", scheduleClose);
+      link.addEventListener("blur", scheduleClose);
+    });
+
+    // Sidenotes: highlight margin note on wide screens, pop card when collapsed.
+    doc.querySelectorAll("label.sidenote-toggle").forEach((label) => {
+      const inputId = label.getAttribute("for");
+      const checkbox = inputId ? doc.getElementById(inputId) : label.nextElementSibling;
+      const note = checkbox && checkbox.nextElementSibling && checkbox.nextElementSibling.classList.contains("sidenote")
+        ? checkbox.nextElementSibling
+        : null;
+      if (!note) return;
+
+      const onEnter = () => {
+        if (getComputedStyle(note).display === "none") {
+          openPopover(label, "Margin note", note.innerHTML);
+        } else {
+          note.classList.add("is-highlighted");
+        }
+      };
+      const onLeave = () => {
+        note.classList.remove("is-highlighted");
+        scheduleClose();
+      };
+
+      label.addEventListener("pointerenter", onEnter);
+      label.addEventListener("focus", onEnter);
+      label.addEventListener("pointerleave", onLeave);
+      label.addEventListener("blur", onLeave);
+    });
+
+    addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closePopover();
+    });
+    addEventListener("scroll", () => {
+      if (popover) closePopover();
+    }, { passive: true });
+  }
+
+
   /* ── Odds and ends ───────────────────────────────────────────────────── */
 
   function markCurrentSection() {
@@ -2082,7 +2185,7 @@
   });
 
   function start() {
-    for (const init of [markCurrentSection, initSky, initPalette, initPost, initSuggestions]) {
+    for (const init of [markCurrentSection, initSky, initPalette, initPost, initNotePopovers, initSuggestions]) {
       try {
         init();
       } catch (error) {

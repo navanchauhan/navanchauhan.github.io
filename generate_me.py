@@ -339,6 +339,7 @@ md = Markdown(
         "header-ids",
         "latex",
         "mermaid",
+        "footnotes",
     ]
 )
 
@@ -350,6 +351,60 @@ word_tag = re.compile(r"\b[\w][\w'.:/+-]*\b")
 paragraph_img_tag = re.compile(
     r'<p>\s*(<img\b[^>]*\balt="([^"]*)"[^>]*>)\s*</p>', re.DOTALL
 )
+
+RAW_TYPOGRAPHY_TAGS = frozenset(
+    {"script", "style", "code", "pre", "math", "svg", "kbd", "samp", "var", "textarea", "option"}
+)
+HTML_TOKEN_RE = re.compile(r"(<!--.*?-->|<[^>]+>)", re.DOTALL)
+TAG_NAME_RE = re.compile(r"^<\s*(/?)\s*([a-zA-Z0-9:_-]+)")
+
+
+def _smartypants_text(text):
+    """Apply bookish typographic punctuation to a plain text run."""
+    if not text or not any(ch in text for ch in ('"', "'", "-", ".")):
+        return text
+    text = text.replace("...", "\u2026")
+    text = re.sub(r"(?<!-)---(?!-)", "\u2014", text)
+    text = re.sub(r"(?<!-)--(?!-)", "\u2013", text)
+    # Straight double quotes: opening after start, whitespace, or opening punctuation.
+    text = re.sub('(^|[\\s(\\[{\u2014\u2013])"', "\\1\u201c", text)
+    text = text.replace('"', "\u201d")
+    # Apostrophes before decades or contractions like '20s, 'tis, 'em.
+    text = re.sub("(^|[\\s(\\[{\u2014\u2013\u201c])'(\\d{2}s?\\b)", "\\1\u2019\\2", text)
+    # Opening single quotes.
+    text = re.sub("(^|[\\s(\\[{\u2014\u2013\u201c])'", "\\1\u2018", text)
+    # Remaining single quotes / apostrophes become right single quotation mark.
+    text = text.replace("'", "\u2019")
+    return text
+
+
+def smartypants_html(html):
+    """Transform straight quotes, dashes, and ellipses in prose text nodes only."""
+    if not html:
+        return html
+    out = []
+    skip_depth = 0
+    for token in HTML_TOKEN_RE.split(html):
+        if not token:
+            continue
+        if token.startswith("<"):
+            out.append(token)
+            if token.startswith("<!--") or token.startswith("<!"):
+                continue
+            match = TAG_NAME_RE.match(token)
+            if match:
+                closing, name = match.group(1), match.group(2).lower()
+                self_closing = token.rstrip().endswith("/>")
+                if name in RAW_TYPOGRAPHY_TAGS and not self_closing:
+                    if closing:
+                        skip_depth = max(0, skip_depth - 1)
+                    else:
+                        skip_depth += 1
+        elif skip_depth == 0:
+            out.append(_smartypants_text(token))
+        else:
+            out.append(token)
+    return "".join(out)
 
 
 def estimate_reading_time_minutes(html):
@@ -400,11 +455,13 @@ def add_drop_cap(body):
 def build_post_content(html, metadata, toc_html):
     title_match = re.search(h1_tag, html)
     title = title_match.group(1) if title_match else metadata.get("title", "")
+    title = smartypants_html(title)
 
     body = re.sub(h1_block_tag, "", html, count=1).lstrip()
     body = add_image_captions(body)
+    body = smartypants_html(body)
     body = add_drop_cap(body)
-    toc = toc_html if len(re.findall(r"<li>", toc_html)) > 1 else ""
+    toc = smartypants_html(toc_html) if len(re.findall(r"<li>", toc_html)) > 1 else ""
     content_metadata = dict(metadata)
     content_metadata["reading_time"] = estimate_reading_time_minutes(body)
 
@@ -764,7 +821,7 @@ def main():
             source_path, os.path.join(out_folder, source_relative_path(source_path))
         )
         with open(source_path, encoding="utf-8") as source:
-            html = md.convert(source.read())
+            html = smartypants_html(md.convert(source.read()))
         page_url = site_url(source_html_path(source_path))
         markdown_link = site_url("/" + source_relative_path(source_path))
         section = source_path.replace(f"{src_folder}/", "").replace("/index.md", "")

@@ -1,7 +1,7 @@
 """Preview the built site: serves docs/ the way GitHub Pages does.
 
 Unknown paths get 404.html, and nothing is cached so edits show on reload.
-Usage: python3 serve.py [port]
+Usage: python3 serve.py [port] [host]   (e.g. a Tailscale IP to reach it from other devices)
 """
 import http.server
 import os
@@ -34,6 +34,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
-    with http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
-        print(f"Serving {ROOT} at http://127.0.0.1:{port}")
+    host = sys.argv[2] if len(sys.argv) > 2 else "127.0.0.1"
+    with http.server.ThreadingHTTPServer((host, port), Handler) as server:
+        print(f"Serving {ROOT} at http://{host}:{port}")
         server.serve_forever()

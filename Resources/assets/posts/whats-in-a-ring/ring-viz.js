@@ -8,6 +8,9 @@
 
     // ── Shared Theme & Canvas Utilities ─────────────────────────────────────
 
+    // Canvas text can't read var(--sans), so take the site's sans stack once.
+    const SANS = getComputedStyle(document.documentElement).getPropertyValue("--sans").trim() || "sans-serif";
+
     function isNight() {
         return document.documentElement.dataset.edition === "night";
     }
@@ -523,7 +526,7 @@
             ctx.stroke();
             ctx.setLineDash([]);
 
-            ctx.font = "700 9.5px 'PT Sans', sans-serif";
+            ctx.font = "700 9.5px " + SANS;
             ctx.fillStyle = T.inkFaint;
             ctx.textAlign = "center";
             ctx.fillText("CARRIER NETWORK (IP / EPC)", 162, 22);
@@ -560,7 +563,7 @@
             ctx.fill();
             // Caption
             ctx.fillStyle = T.inkSoft;
-            ctx.font = "700 10.5px 'PT Sans', sans-serif";
+            ctx.font = "700 10.5px " + SANS;
             ctx.fillText("Caller", 51, 206);
 
             // ── Wire: Phone → Carrier Core ──
@@ -591,7 +594,7 @@
                 lineWidth: coreActive ? 1.5 : 1,
             });
             ctx.fillStyle = T.ink;
-            ctx.font = "700 10.5px 'PT Sans', sans-serif";
+            ctx.font = "700 10.5px " + SANS;
             ctx.textAlign = "center";
             ctx.fillText("T-Mobile Core", 187, 94);
 
@@ -603,7 +606,7 @@
                 stroke: mvnoLit ? T.amber : T.border,
             });
             ctx.fillStyle = mvnoLit ? T.amber : T.ink;
-            ctx.font = "700 9.5px 'PT Sans', sans-serif";
+            ctx.font = "700 9.5px " + SANS;
             ctx.fillText("Tello (MVNO)", 187, 121);
             ctx.font = "600 8px ui-monospace, Menlo, monospace";
             ctx.fillStyle = T.inkSoft;
@@ -617,7 +620,7 @@
                 stroke: mmeLit ? T.teal : T.border,
             });
             ctx.fillStyle = mmeLit ? T.teal : T.ink;
-            ctx.font = "700 9.5px 'PT Sans', sans-serif";
+            ctx.font = "700 9.5px " + SANS;
             ctx.fillText("IMS / MME", 187, 170);
             ctx.font = "600 8px ui-monospace, Menlo, monospace";
             ctx.fillStyle = T.inkSoft;
@@ -632,7 +635,7 @@
             );
 
             ctx.fillStyle = T.inkSoft;
-            ctx.font = "700 10.5px 'PT Sans', sans-serif";
+            ctx.font = "700 10.5px " + SANS;
             ctx.fillText("Carrier Core", 187, 224);
 
             // ── Backhaul Fiber: Core → Cell Tower ──
@@ -655,7 +658,7 @@
             const towerActive = progress >= 0.42;
             drawCellTower(ctx, 294, 198, 108, T, towerActive);
             ctx.fillStyle = T.inkSoft;
-            ctx.font = "700 10.5px 'PT Sans', sans-serif";
+            ctx.font = "700 10.5px " + SANS;
             ctx.textAlign = "center";
             ctx.fillText("Cell Tower", 294, 214);
 
@@ -725,7 +728,7 @@
                 netBlink: progress >= 0.60 && Math.floor(progress * 24) % 2 === 0,
             });
             ctx.fillStyle = T.inkSoft;
-            ctx.font = "700 10.5px 'PT Sans', sans-serif";
+            ctx.font = "700 10.5px " + SANS;
             ctx.textAlign = "center";
             ctx.fillText("USB Modem", 485, 196);
 
@@ -777,7 +780,7 @@
                 }
             }
             ctx.fillStyle = T.inkSoft;
-            ctx.font = "700 10.5px 'PT Sans', sans-serif";
+            ctx.font = "700 10.5px " + SANS;
             ctx.textAlign = "center";
             ctx.fillText("Server", 615, 209);
 
@@ -1189,7 +1192,7 @@
                 netBlink: isActive && Math.floor(animTime * 3) % 2 === 0,
             });
             ctx.fillStyle = T.ink;
-            ctx.font = "700 10.5px 'PT Sans', sans-serif";
+            ctx.font = "700 10.5px " + SANS;
             ctx.textAlign = "center";
             ctx.fillText("SIM7600G-H", 68, 232);
             ctx.fillStyle = T.inkFaint;
@@ -1301,7 +1304,7 @@
             ctx.textAlign = "center";
             ctx.fillText("chan_quectel", 261, 152);
             ctx.fillStyle = T.inkSoft;
-            ctx.font = "600 8.5px 'PT Sans', sans-serif";
+            ctx.font = "600 8.5px " + SANS;
             ctx.fillText("AT ↔ Frames", 261, 169);
             ctx.fillStyle = T.inkFaint;
             ctx.font = "600 8px ui-monospace, Menlo, monospace";
@@ -1321,7 +1324,7 @@
             ctx.textAlign = "center";
             ctx.fillText("[from-dongle]", 406, 111);
             ctx.fillStyle = T.inkFaint;
-            ctx.font = "600 8px 'PT Sans', sans-serif";
+            ctx.font = "600 8px " + SANS;
             ctx.fillText("Asterisk 23.1.0", 406, 123);
 
             // Caller ID chip inside Asterisk
@@ -1427,7 +1430,7 @@
                 lineWidth: upperActive ? 1.6 : 1,
             });
             ctx.fillStyle = upperActive ? T.teal : T.inkSoft;
-            ctx.font = "700 10.5px 'PT Sans', sans-serif";
+            ctx.font = "700 10.5px " + SANS;
             ctx.textAlign = "center";
             ctx.fillText("GPT-Live Bridge", 593, 94);
             ctx.fillStyle = T.inkSoft;
@@ -1466,7 +1469,7 @@
                 lineWidth: lowerActive ? 1.6 : 1,
             });
             ctx.fillStyle = lowerActive ? T.amber : T.inkSoft;
-            ctx.font = "700 10.5px 'PT Sans', sans-serif";
+            ctx.font = "700 10.5px " + SANS;
             ctx.textAlign = "center";
             ctx.fillText("custom/rickroll", 593, 226);
             ctx.fillStyle = T.inkSoft;
@@ -1482,7 +1485,7 @@
             );
             // Legend hint at bottom left
             ctx.fillStyle = T.inkFaint;
-            ctx.font = "600 8.5px 'PT Sans', sans-serif";
+            ctx.font = "600 8.5px " + SANS;
             ctx.textAlign = "left";
             ctx.fillText(
                 "Tip: toggle AT+CPCMREG=0 off, hang up Call #1, then place Call #2.",
@@ -1887,7 +1890,7 @@
                 ctx.fillStyle = T.amber;
                 ctx.font = "700 16px ui-monospace, Menlo, monospace";
                 ctx.fillText("0x01", px + kindW / 2, py + 31);
-                ctx.font = "600 9px 'PT Sans', sans-serif";
+                ctx.font = "600 9px " + SANS;
                 ctx.fillText("FRAME_UUID", px + kindW / 2, py + 50);
 
                 // Length block
@@ -1900,7 +1903,7 @@
                 ctx.fillStyle = T.purple;
                 ctx.font = "700 16px ui-monospace, Menlo, monospace";
                 ctx.fillText("00 10", lx + lenW / 2, py + 31);
-                ctx.font = "600 9px 'PT Sans', sans-serif";
+                ctx.font = "600 9px " + SANS;
                 ctx.fillText("length = 16", lx + lenW / 2, py + 50);
 
                 // 16 Payload slices
@@ -1951,7 +1954,7 @@
                 ctx.textAlign = "center";
                 ctx.fillText("UUID Match ✓", 342, 180);
                 ctx.fillStyle = T.inkSoft;
-                ctx.font = "600 8.5px 'PT Sans', sans-serif";
+                ctx.font = "600 8.5px " + SANS;
                 ctx.fillText("AudioSocket lacks", 342, 198);
                 ctx.fillText("caller ID by design", 342, 212);
 
@@ -1961,7 +1964,7 @@
                 ctx.textAlign = "left";
                 ctx.fillText("load_caller_memory()", 474, 174);
                 ctx.fillStyle = T.inkSoft;
-                ctx.font = "600 8.5px 'PT Sans', sans-serif";
+                ctx.font = "600 8.5px " + SANS;
                 ctx.fillText("Loads caller notes & past", 474, 194);
                 ctx.fillText("call summary into GPT-Live", 474, 210);
 
@@ -2117,7 +2120,7 @@
                 ctx.font = "700 20px ui-monospace, Menlo, monospace";
                 ctx.textAlign = "center";
                 ctx.fillText("0x00", 175, cy - 2);
-                ctx.font = "700 9.5px 'PT Sans', sans-serif";
+                ctx.font = "700 9.5px " + SANS;
                 ctx.fillText("FRAME_HANGUP", 175, cy + 20);
 
                 drawCard(ctx, 256, cy - 38, 150, 76, 10, T, {
@@ -2128,12 +2131,12 @@
                 ctx.fillStyle = T.purple;
                 ctx.font = "700 20px ui-monospace, Menlo, monospace";
                 ctx.fillText("00 00", 331, cy - 2);
-                ctx.font = "700 9.5px 'PT Sans', sans-serif";
+                ctx.font = "700 9.5px " + SANS;
                 ctx.fillText("length = 0 bytes", 331, cy + 20);
 
                 drawCard(ctx, 434, cy - 38, 146, 76, 10, T, { stroke: T.border });
                 ctx.fillStyle = T.ink;
-                ctx.font = "700 10px 'PT Sans', sans-serif";
+                ctx.font = "700 10px " + SANS;
                 ctx.fillText("Bridge Cleanup", 507, cy - 8);
                 ctx.fillStyle = T.inkSoft;
                 ctx.font = "600 8.5px ui-monospace, Menlo, monospace";
@@ -2629,7 +2632,7 @@
                     stroke: T.green,
                 });
                 ctx.fillStyle = T.green;
-                ctx.font = "700 9.5px 'PT Sans', sans-serif";
+                ctx.font = "700 9.5px " + SANS;
                 ctx.fillText("Asterisk DSP", 365, cy - 2);
                 ctx.font = "600 8px ui-monospace, Menlo, monospace";
                 ctx.fillText("decoded '" + activeKey.d + "'", 365, cy + 12);
@@ -2746,7 +2749,7 @@
                     yLog + 2.5
                 );
                 ctx.fillStyle = T.inkFaint;
-                ctx.font = "600 7px 'PT Sans', sans-serif";
+                ctx.font = "600 7px " + SANS;
                 ctx.fillText("dedupe", 302, yLog - 20);
 
                 // Bridge Active Call box
@@ -3237,7 +3240,7 @@
             }
 
             ctx.fillStyle = T.inkFaint;
-            ctx.font = "600 8.5px 'PT Sans', sans-serif";
+            ctx.font = "600 8.5px " + SANS;
             ctx.textAlign = "left";
             ctx.fillText(
                 "8 characters (56 bits) pack tightly into 7 bytes — hover any character above.",
@@ -3328,7 +3331,7 @@
             ctx.fillStyle = "#0b0e11";
             ctx.fill();
             ctx.fillStyle = "rgba(255,255,255,0.75)";
-            ctx.font = "700 7.5px 'PT Sans', sans-serif";
+            ctx.font = "700 7.5px " + SANS;
             ctx.textAlign = "left";
             ctx.fillText("AT&T 5G", phX + 13, phY + 28);
             ctx.textAlign = "right";
@@ -3358,7 +3361,7 @@
                 ctx.fillText("CLASS 0 FLASH SMS", phX + phW / 2, phY + 82);
 
                 ctx.fillStyle = "#fff";
-                ctx.font = "600 9.5px 'PT Sans', sans-serif";
+                ctx.font = "600 9.5px " + SANS;
                 const line1 = displayMsg.slice(0, 14);
                 const line2 = displayMsg.slice(14);
                 ctx.fillText(line1, phX + phW / 2, phY + 104);
@@ -3372,16 +3375,16 @@
                 ctx.lineTo(phX + phW - 12, phY + 140);
                 ctx.stroke();
                 ctx.fillStyle = "#7ec4dc";
-                ctx.font = "700 9px 'PT Sans', sans-serif";
+                ctx.font = "700 9px " + SANS;
                 ctx.fillText("Dismiss", phX + phW / 2, phY + 156);
 
                 ctx.fillStyle = "rgba(255,255,255,0.58)";
-                ctx.font = "600 7.5px 'PT Sans', sans-serif";
+                ctx.font = "600 7.5px " + SANS;
                 ctx.fillText("Not saved to inbox", phX + phW / 2, phY + 188);
             } else {
                 // Ordinary Messages Inbox Bubble
                 ctx.fillStyle = "rgba(255,255,255,0.72)";
-                ctx.font = "700 9px 'PT Sans', sans-serif";
+                ctx.font = "700 9px " + SANS;
                 ctx.textAlign = "center";
                 ctx.fillText("Messages", phX + phW / 2, phY + 46);
                 ctx.fillStyle = "rgba(255,255,255,0.45)";
@@ -3393,7 +3396,7 @@
                 ctx.fillStyle = "#3a454f";
                 ctx.fill();
                 ctx.fillStyle = "#fff";
-                ctx.font = "600 9px 'PT Sans', sans-serif";
+                ctx.font = "600 9px " + SANS;
                 ctx.textAlign = "left";
                 const line1 = displayMsg.slice(0, 14);
                 const line2 = displayMsg.slice(14);
@@ -3407,7 +3410,7 @@
                     : "rgba(126, 196, 220, 0.16)";
                 ctx.fill();
                 ctx.fillStyle = strippedHere ? "#f29b8e" : "#9bd4e8";
-                ctx.font = "700 7.8px 'PT Sans', sans-serif";
+                ctx.font = "700 7.8px " + SANS;
                 ctx.textAlign = "center";
                 ctx.fillText(
                     strippedHere ? "Arrived as normal SMS :(" : "Normal SMS inbox",

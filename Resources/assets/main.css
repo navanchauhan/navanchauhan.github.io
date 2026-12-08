@@ -134,7 +134,7 @@ cite {
 .post-kicker {
     margin: 0 0 0.65rem;
     color: rgba(57, 51, 46, 0.68);
-    font-family: "PT Sans", Helvetica, Arial, sans-serif;
+    font-family: var(--sans);
     font-size: 0.8rem;
     font-variant: small-caps;
     letter-spacing: 0.14em;
@@ -173,7 +173,7 @@ cite {
     gap: 0.55rem;
     margin: 0.75rem 0 0;
     color: rgba(57, 51, 46, 0.72);
-    font-family: "PT Sans", Helvetica, Arial, sans-serif;
+    font-family: var(--sans);
     font-size: 0.95rem;
     letter-spacing: 0.02em;
 }

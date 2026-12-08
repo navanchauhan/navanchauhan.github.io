@@ -135,7 +135,7 @@ The runtime prefers an element index when the tree has one, but it can also act 
     <button type="button" data-action="scroll" aria-selected="false" aria-pressed="false" style="padding: 0.4rem 0.7rem; border: 1px solid #1a5b74; border-radius: 4px; background: transparent; color: #1a5b74; cursor: pointer; font: inherit;">scroll</button>
     <button type="button" data-action="type_text" aria-selected="false" aria-pressed="false" style="padding: 0.4rem 0.7rem; border: 1px solid #1a5b74; border-radius: 4px; background: transparent; color: #1a5b74; cursor: pointer; font: inherit;">type_text</button>
   </div>
-  <svg id="computer-use-action-diagram" role="img" aria-labelledby="computer-use-action-title computer-use-action-desc" viewBox="0 0 720 300" width="100%" style="display: block; max-width: 720px; margin: 0 auto; font-family: 'PT Sans', Helvetica, Arial, sans-serif;">
+  <svg id="computer-use-action-diagram" role="img" aria-labelledby="computer-use-action-title computer-use-action-desc" viewBox="0 0 720 300" width="100%" style="display: block; max-width: 720px; margin: 0 auto; font-family: var(--sans, sans-serif);">
     <title id="computer-use-action-title">Computer use screenshot and accessibility tree action</title>
     <desc id="computer-use-action-desc">A mock app window contains a visual target and a matching accessibility tree record. The selected action shows how a tool call becomes input.</desc>
     <g id="computer-use-action-app">

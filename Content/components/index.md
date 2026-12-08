@@ -6,9 +6,9 @@ Jump to: [Typography](#typography) · [Lists](#lists) · [Quotes and messages](#
 
 ## Typography
 
-<p class="lead">An introductory paragraph using <code>.lead</code>, set in PT Sans.</p>
+<p class="lead">An introductory paragraph using <code>.lead</code>, set in the sans stack (<code>--sans</code>).</p>
 
-Body text uses Latin Modern. Here are **strong emphasis**, *italic emphasis*, an [ordinary link](/about/), inline `code`, and an <abbr title="Static site generator">SSG</abbr> abbreviation. There is also <small>small text</small>, a superscript x<sup>2</sup>, and a subscript H<sub>2</sub>O.
+Body text uses EB Garamond, with old-style figures (1979) in prose and lining figures in tables. Here are **strong emphasis**, *italic emphasis*, an [ordinary link](/about/), inline `code`, and an <abbr title="Static site generator">SSG</abbr> abbreviation. There is also <small>small text</small>, a superscript x<sup>2</sup>, and a subscript H<sub>2</sub>O.
 
 <div>
 <h1>Heading one</h1>
@@ -116,10 +116,6 @@ The following specimen uses `.post`, including its paragraph spacing, indentatio
 </figure>
 </div>
 
-The older date style is available as `.post-date`:
-
-<time class="post-date" datetime="2026-11-01">1st November, 2026</time>
-
 Post endings use `.post-end-illustration`:
 
 <div class="post-end-illustration"><img src="/illustrations/quill_and_inkpot.png" alt="Quill and inkpot"></div>
@@ -132,13 +128,12 @@ A numbered sidenote uses `.sidenote-number`, `.sidenote-toggle`, and `.sidenote`
 
 <p>An unnumbered margin note<label for="components-margin-note" class="sidenote-toggle"> ⊕</label><input type="checkbox" id="components-margin-note" class="sidenote-toggle"><span class="sidenote left">The <code>.left</code> modifier places a note in the left margin on wide screens.</span> uses the same toggle pattern.</p>
 
-Footnote text can use `.footnotes`; the alternate definition style uses `.footnote-definition`.
+Footnote text uses `.footnotes`.
 
 <p>A sample footnote reference<sup><a id="components-ref" href="#components-footnote">1</a></sup>.</p>
 <div class="footnotes">
 <ol><li id="components-footnote"><p>A small, left-aligned footnote with a <a href="#components-ref">return link</a>.</p></li></ol>
 </div>
-<div class="footnote-definition"><sup>2</sup><p>An alternate footnote definition.</p></div>
 
 ## Navigation and layouts
 
@@ -149,35 +144,14 @@ The `.post-list` adds a small leaf ornament to each entry. Hover over an entry t
 <li><a href="/tags/">Browse by tag</a></li>
 </ul>
 
-Related entries use `.related` and `.related-posts`:
-
-<div class="related">
-<h3>Related pages</h3>
-<ul class="related-posts">
-<li><h3><a href="/colophon/">Colophon <small>How the site is made</small></a></h3></li>
-<li><h3><a href="/about/">About <small>Elsewhere on the web</small></a></h3></li>
-</ul>
-</div>
-
-Pagination uses `.pagination` and `.pagination-item`, with a span for an unavailable direction:
-
-<nav class="pagination" aria-label="Sample pagination">
-<span class="pagination-item">Older (unavailable)</span>
-<a class="pagination-item" href="#components">Back to top</a>
-</nav>
-
-The legacy masthead styles are `.masthead`, `.masthead-title`, and a small subtitle:
-
-<div class="masthead"><h3 class="masthead-title"><a href="/">Navan’s Archive</a> <small>A sample subtitle</small></h3></div>
-
 The surrounding page demonstrates `.paint`, `.content.container`, and the responsive `.sidebar`, `.sidebar-about`, `.sidebar-nav`, `.sidebar-nav-item`, and `.copyright`. The sidebar’s motto and the quill in the margin are enhanced by JavaScript.
 
 The [404 page](/404.html) demonstrates the full `.error-hero` composition: `.error-copy`, `.error-description`, `.error-link`, and `.error-illustration-wrap` with `.error-illustration`. Its decorative `.error-divider` is also shown in the post specimen above.
 
-Layout options in the theme include `.layout-reverse` for a right sidebar, `.sidebar-sticky` for bottom-aligned sidebar content, and `.theme-base-08` through `.theme-base-0f` for sidebar and link colors. The current site uses `.theme-base-0d`; `.libertinus` switches the body typeface. These are whole-page options, rather than individual content components.
+Two whole-page classes sit on the layout: `.sidebar-sticky` pins the sidebar’s content to the bottom on wider screens, and `.theme-base-0d` on `body` sets the teal of the sidebar and of links in posts.
 
 Interactive post demos can use `.demo-container` inside `.post` to keep wide content scrollable within the column:
 
 <div class="post"><div class="demo-container"><pre><code>A scrollable demo container → content stays within the reading column even when a line is much wider than the available screen width.</code></pre></div></div>
 
-<p class="copyright">Small footer text using .copyright. Styles come from /assets/c-hyde.css and /assets/main.css.</p>
+<p class="copyright">Small footer text using .copyright. Styles come from /assets/c-hyde.css, /assets/main.css, and /assets/delight.css.</p>

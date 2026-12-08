@@ -33,7 +33,7 @@
     background: var(--rv-bg);
     box-shadow: var(--rv-shadow);
     color: var(--rv-ink);
-    font-family: "PT Sans", Helvetica, Arial, sans-serif;
+    font-family: var(--sans, sans-serif);
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
 }

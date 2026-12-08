@@ -16,7 +16,6 @@
     --accent: #1a5b74;
     --accent-wash: rgba(26, 91, 116, 0.1);
     --amber: #e0a458;
-    --sans: "PT Sans", Helvetica, Arial, sans-serif;
     --display: "Abril Fatface", Georgia, serif;
 }
 
@@ -146,10 +145,6 @@ body.is-sky-live {
     opacity: calc(var(--night) * 0.25);
 }
 
-.sky-haze {
-    opacity: calc(1 - var(--night));
-}
-
 .sky-glow {
     opacity: var(--twilight);
 }
@@ -157,11 +152,6 @@ body.is-sky-live {
 .sky-star {
     fill: #fff;
     opacity: calc(var(--night) * var(--o, 0.8));
-}
-
-.sky-cloud {
-    fill: #fff;
-    opacity: calc((1 - var(--night)) * 0.1);
 }
 
 .sky-sun,
@@ -172,10 +162,6 @@ body.is-sky-live {
 .sky.is-live .sky-sun,
 .sky.is-live .sky-moon {
     transition: transform 1.6s cubic-bezier(0.5, 0, 0.25, 1);
-}
-
-.sky-sun-disc {
-    fill: #fdeec4;
 }
 
 .sky-moon-shadow {
@@ -221,8 +207,8 @@ body.is-sky-live {
 
 .ink-sky { opacity: calc(0.75 - var(--night) * 0.25); }
 
-.sky-note { font-family: "Latin Modern", Georgia, serif; font-style: italic; }
-.sky-caps { font-family: "PT Sans", Helvetica, Arial, sans-serif; letter-spacing: 0.24em; }
+.sky-note { font-family: var(--serif); font-style: italic; }
+.sky-caps { font-family: var(--sans); letter-spacing: 0.24em; }
 
 .sky-sun, .sky-moon { opacity: 1; }
 .sky-sun.is-down, .sky-moon.is-down { opacity: 0; }
@@ -253,7 +239,7 @@ body.is-sky-live {
     }
 
     .sidebar[data-range="title"] #random-lead {
-        font-family: "Latin Modern", Georgia, serif;
+        font-family: var(--serif);
         font-style: italic;
         font-size: 1rem;
         margin-bottom: clamp(0rem, 100vh - 24rem, 16.4rem);
@@ -279,7 +265,7 @@ body.is-sky-live {
     }
 
     .sidebar[data-range="exlibris"] #random-lead {
-        font-family: "Latin Modern", Georgia, serif;
+        font-family: var(--serif);
         font-style: italic;
         font-size: 0.95rem;
         margin-bottom: 0;
@@ -440,10 +426,6 @@ body.is-sky-live {
         animation: sky-twinkle var(--dur, 4s) ease-in-out var(--delay, 0s) infinite;
     }
 
-    .sky-cloud {
-        animation: sky-drift var(--dur, 180s) linear var(--delay, 0s) infinite;
-    }
-
     .trail-marker-halo {
         animation: trail-pulse 2.4s ease-in-out infinite;
         transform-box: fill-box;
@@ -457,11 +439,6 @@ body.is-sky-live {
 
 @keyframes sky-twinkle {
     50% { opacity: calc(var(--night) * var(--o, 0.8) * 0.25); }
-}
-
-@keyframes sky-drift {
-    from { transform: translateX(-160px); }
-    to { transform: translateX(calc(var(--sky-w, 360) * 1px + 160px)); }
 }
 
 @keyframes trail-pulse {
@@ -662,6 +639,7 @@ body.is-sky-live {
     font-family: var(--display);
     font-size: 2rem;
     font-weight: normal;
+    font-synthesis: none;
     line-height: 1;
 }
 
@@ -752,6 +730,8 @@ body.is-sky-live {
     color: var(--accent);
     font-family: var(--display);
     font-size: 3.55em;
+    font-weight: normal;
+    font-synthesis: none;
     line-height: 0.8;
 }
 

@@ -200,132 +200,143 @@ author_same_as = [
     "https://x.com/navanchauhan",
     "https://matrix.to/#/@navan:navan.dev",
 ]
-image_text_font = "fonts/futura_light.ttf"
-OG_FONT_CACHE_DIR = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), ".og-fonts"
-)
-OG_FONTS = {
-    "abril_fatface": {
-        "filename": "AbrilFatface-Regular.ttf",
-        "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/abrilfatface/AbrilFatface-Regular.ttf",
-    },
-    "pt_sans": {
-        "filename": "PT_Sans-Web-Regular.ttf",
-        "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ptsans/PT_Sans-Web-Regular.ttf",
-    },
-}
+# Open Graph cards: a framed teal plate set in the site's own type. "Navan" in
+# Abril Fatface (as in the sidebar), the title in EB Garamond Bold (as on the
+# post page), an italic deck under a fleuron, and the date and tags in capitals.
+ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+OG_FONT_DIR = os.path.join(ROOT_DIR, "Resources", "assets", "fonts")
+OG_FONT_CACHE_DIR = os.path.join(ROOT_DIR, ".og-fonts")
+OG_ABRIL_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/abrilfatface/AbrilFatface-Regular.ttf"
 OG_W, OG_H = 1200, 630
 OG_TEAL = (26, 91, 116)
+OG_WHITE = (255, 255, 255)
+OG_MIST = (214, 230, 236)
+OG_LIGHT = (170, 205, 218)
+OG_TITLE_W, OG_DECK_W, OG_FOOT_W = OG_W - 200, OG_W - 260, OG_W - 140
+OG_TOP, OG_BOTTOM = 140, OG_H - 112  # room between the name and the footer
 
 
-def _ensure_og_fonts():
-    os.makedirs(OG_FONT_CACHE_DIR, exist_ok=True)
-    paths = {}
-    for key, info in OG_FONTS.items():
-        dest = os.path.join(OG_FONT_CACHE_DIR, info["filename"])
-        if not os.path.exists(dest):
-            print(f"Downloading font: {info['filename']}")
-            urllib.request.urlretrieve(info["url"], dest)
-        paths[key] = dest
-    # Futura Light is bundled in the repo
-    paths["futura_light"] = image_text_font
-    return paths
+def _og_abril(size):
+    path = os.path.join(OG_FONT_CACHE_DIR, "AbrilFatface-Regular.ttf")
+    if not os.path.exists(path):
+        os.makedirs(OG_FONT_CACHE_DIR, exist_ok=True)
+        print("Downloading font: AbrilFatface-Regular.ttf")
+        urllib.request.urlretrieve(OG_ABRIL_URL, path)
+    return ImageFont.truetype(path, size)
+
+
+def _og_garamond(style, size):
+    return ImageFont.truetype(os.path.join(OG_FONT_DIR, f"EBGaramond-{style}.woff2"), size)
 
 
 def _og_wrap_text(text, font, max_width):
-    words = text.split()
     lines, current = [], []
-    for word in words:
-        test = " ".join(current + [word])
-        if font.getbbox(test)[2] - font.getbbox(test)[0] <= max_width:
+    for word in text.split():
+        trial = " ".join(current + [word])
+        if font.getlength(trial) <= max_width or not current:
             current.append(word)
         else:
-            if current:
-                lines.append(" ".join(current))
+            lines.append(" ".join(current))
             current = [word]
     if current:
         lines.append(" ".join(current))
     return lines
 
 
-def _og_text_height(text, font):
-    bbox = font.getbbox(text)
-    return bbox[3] - bbox[1]
+def _og_caps_width(text, size):
+    font = _og_garamond("Regular", size)
+    text = text.upper()
+    return sum(font.getlength(c) for c in text) + size * 0.18 * (len(text) - 1)
 
 
-def _og_rounded_rect(draw, xy, radius, fill):
-    x0, y0, x1, y1 = xy
-    draw.rectangle([x0 + radius, y0, x1 - radius, y1], fill=fill)
-    draw.rectangle([x0, y0 + radius, x1, y1 - radius], fill=fill)
-    draw.pieslice([x0, y0, x0 + 2 * radius, y0 + 2 * radius], 180, 270, fill=fill)
-    draw.pieslice([x1 - 2 * radius, y0, x1, y0 + 2 * radius], 270, 360, fill=fill)
-    draw.pieslice([x0, y1 - 2 * radius, x0 + 2 * radius, y1], 90, 180, fill=fill)
-    draw.pieslice([x1 - 2 * radius, y1 - 2 * radius, x1, y1], 0, 90, fill=fill)
+def _og_caps_centered(draw, y, text, size, fill):
+    """Letter-spaced capitals; Pillow without libraqm can't turn on smcp."""
+    font = _og_garamond("Regular", size)
+    x = (OG_W - _og_caps_width(text, size)) / 2
+    for char in text.upper():
+        draw.text((x, y), char, font=font, fill=fill, anchor="ls")
+        x += font.getlength(char) + size * 0.18
 
 
-def generate_og_image(title, description, tags, output_path):
-    fonts = _ensure_og_fonts()
+def _og_clip(lines, font, max_width, count):
+    """Keep `count` lines, ending the last in an ellipsis if text was cut."""
+    if len(lines) <= count:
+        return lines
+    kept = lines[:count]
+    last = kept[-1] + "\u2026"
+    while font.getlength(last) > max_width and " " in last:
+        last = last.rsplit(" ", 1)[0] + "\u2026"
+    return kept[:-1] + [last]
 
+
+def _og_extent(font, lines, deck):
+    """Cap height of the first title line down to the last baseline."""
+    lead = font.size * 1.12
+    height = font.size * 0.72 + lead * (len(lines) - 1)
+    if deck:
+        height += lead + 64 + 42 * (len(deck) - 1)
+    return height
+
+
+def _og_layout(title, description):
+    """Largest title size that still leaves room for the whole deck."""
+    deck_font = _og_garamond("Italic", 34)
+    deck = _og_wrap_text(description, deck_font, OG_DECK_W) if description else []
+    deck = _og_clip(deck, deck_font, OG_DECK_W, 2)
+    room = OG_BOTTOM - OG_TOP
+    for size in (81, 72, 63, 56, 50, 44):
+        font = _og_garamond("Bold", size)
+        lines = _og_wrap_text(title, font, OG_TITLE_W)
+        if _og_extent(font, lines, deck) <= room:
+            return font, lines, deck_font, deck
+    while deck and _og_extent(font, lines, deck) > room:
+        deck = _og_clip(deck, deck_font, OG_DECK_W, len(deck) - 1) if len(deck) > 1 else []
+    return font, lines, deck_font, deck
+
+
+def generate_og_image(title, description, tags, date, output_path):
     img = Image.new("RGB", (OG_W, OG_H), OG_TEAL)
     draw = ImageDraw.Draw(img)
+    draw.rectangle([28, 28, OG_W - 29, OG_H - 29], outline=OG_LIGHT, width=3)
+    draw.rectangle([38, 38, OG_W - 39, OG_H - 39], outline=OG_LIGHT, width=1)
+    draw.text((OG_W / 2, 102), "Navan", font=_og_abril(32), fill=OG_MIST, anchor="ms")
 
-    title_font = ImageFont.truetype(fonts["abril_fatface"], 54)
-    desc_font = ImageFont.truetype(fonts["futura_light"], 26)
-    tag_font = ImageFont.truetype(fonts["pt_sans"], 18)
-    site_font = ImageFont.truetype(fonts["pt_sans"], 18)
+    font, lines, deck_font, deck = _og_layout(title, description)
+    lead = font.size * 1.12
+    extent = _og_extent(font, lines, deck)
+    y = OG_TOP + (OG_BOTTOM - OG_TOP - extent) / 2 + font.size * 0.72
+    for i, line in enumerate(lines):
+        draw.text((OG_W / 2, y), line, font=font, fill=OG_WHITE, anchor="ms")
+        if i < len(lines) - 1:
+            y += lead
+    if deck:
+        y += lead
+        fleuron = _og_garamond("Regular", 34)
+        draw.text((OG_W / 2, y + 4), "\u2767", font=fleuron, fill=OG_LIGHT, anchor="ms")
+        y += 64
+        for line in deck:
+            draw.text((OG_W / 2, y), line, font=deck_font, fill=OG_MIST, anchor="ms")
+            y += 42
 
-    lines = _og_wrap_text(title, title_font, OG_W - 160)
-    total_h = sum(_og_text_height(line, title_font) + 14 for line in lines)
-    y = max(60, (OG_H - total_h - 120) // 2)
-    for line in lines:
-        lw = title_font.getbbox(line)[2] - title_font.getbbox(line)[0]
-        draw.text(((OG_W - lw) // 2, y), line, font=title_font, fill=(255, 255, 255))
-        y += _og_text_height(line, title_font) + 14
-
-    y += 15
-    rule_w = 200
-    draw.rectangle(
-        [(OG_W - rule_w) // 2, y, (OG_W + rule_w) // 2, y + 2], fill=(255, 255, 255)
-    )
-    y += 25
-
-    if description:
-        desc_lines = _og_wrap_text(description, desc_font, OG_W - 200)
-        for line in desc_lines:
-            lw = desc_font.getbbox(line)[2] - desc_font.getbbox(line)[0]
-            draw.text(((OG_W - lw) // 2, y), line, font=desc_font, fill=(200, 220, 230))
-            y += _og_text_height(line, desc_font) + 6
-
-    if tags:
-        tag_total_w = 0
-        for tag in tags:
-            tw = tag_font.getbbox(tag)[2] - tag_font.getbbox(tag)[0]
-            tag_total_w += tw + 28
-        tag_x = (OG_W - tag_total_w) // 2
-        tag_y = OG_H - 80
-        pill_color = (36, 111, 140)
-        for tag in tags:
-            bbox = tag_font.getbbox(tag)
-            tw = bbox[2] - bbox[0]
-            th = bbox[3] - bbox[1]
-            pill_w = tw + 20
-            pill_h = th + 10
-            _og_rounded_rect(
-                draw,
-                (tag_x, tag_y, tag_x + pill_w, tag_y + pill_h),
-                pill_h // 2,
-                pill_color,
-            )
-            draw.text((tag_x + 10, tag_y + 3), tag, font=tag_font, fill=(200, 220, 230))
-            tag_x += pill_w + 8
-
-    draw.text(
-        (OG_W - 200, OG_H - 40), "web.navan.dev", font=site_font, fill=(150, 190, 210)
-    )
+    shown = list(tags)
+    while True:
+        footer = "  \u00b7  ".join(filter(None, [date, " \u00b7 ".join(shown)]))
+        if not shown or _og_caps_width(footer, 16) <= OG_FOOT_W:
+            break
+        shown.pop()
+    if footer:
+        _og_caps_centered(draw, OG_H - 70, footer, 16, OG_LIGHT)
 
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
-    img.save(output_path)
+    img.save(output_path, optimize=True)
     return output_path
+
+
+def og_date(value):
+    if value == DEFAULT_POST_DATE:
+        return ""
+    day = datetime.datetime.strptime(value.strip()[:10], "%Y-%m-%d")
+    return f"{day.day} {day:%B %Y}"
 
 
 md = Markdown(
@@ -728,7 +739,13 @@ def load_post(source_path):
     image_path = "./Resources" + post["image_link"]
     if not os.path.exists(image_path):
         print(f"Generating OG image for {source_path}")
-        generate_og_image(title, post.get("description", ""), post["tags"], image_path)
+        generate_og_image(
+            post["plain_title"],
+            plain_text(post.get("description", "")),
+            post["tags"],
+            og_date(post["date"]),
+            image_path,
+        )
     post["image_link"] = base_link[:-1] + post["image_link"]
     return html, toc_html, post
 

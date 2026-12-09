@@ -711,9 +711,22 @@ def write_post_pages(pages):
         write_text(page["path"], render_markdown_post(page["content"]))
 
 
+TEX_LOGOS = {
+    r"$\LaTeX$": '<span class="latex">L<sup>a</sup>T<sub>e</sub>X</span>',
+    r"$\TeX$": '<span class="tex">T<sub>e</sub>X</span>',
+}
+
+
+def tex_logos(source):
+    """Set the TeX logos in HTML; Safari drops MathML's mpadded voffset."""
+    for math, logo in TEX_LOGOS.items():
+        source = source.replace(math, logo)
+    return source
+
+
 def load_post(source_path):
     with open(source_path, encoding="utf-8") as source:
-        html = md.convert(source.read())
+        html = md.convert(tex_logos(source.read()))
 
     toc_html = md._toc_html
     title = re.search(h1_tag, html).group(1)
@@ -838,7 +851,7 @@ def main():
             source_path, os.path.join(out_folder, source_relative_path(source_path))
         )
         with open(source_path, encoding="utf-8") as source:
-            html = smartypants_html(md.convert(source.read()))
+            html = smartypants_html(md.convert(tex_logos(source.read())))
         page_url = site_url(source_html_path(source_path))
         markdown_link = site_url("/" + source_relative_path(source_path))
         section = source_path.replace(f"{src_folder}/", "").replace("/index.md", "")

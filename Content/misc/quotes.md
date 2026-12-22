@@ -34,6 +34,8 @@ Although, I love the Hindi version of this quote better
 
 > “One may tolerate a world of demons for the sake of an angel.” <cite>&mdash; *The Doctor (Tenth Doctor)*, *Doctor Who* &mdash; “The Girl in the Fireplace” (Series 2, Episode 4)</cite>
 
+> “Do you think that I care for you so little that betraying me would make a difference?” <cite>&mdash; *The Doctor (Twelfth Doctor)*, *Doctor Who* &mdash; “Dark Water” (Series 8, Episode 11)</cite>
+
 ### People
 
 > I would rather be ashes than dust ... The function of man is to live, not to exist. I shall not waste my days trying to prolong them. I shall use my time. <cite>&mdash; Jack London</cite>
@@ -43,6 +45,8 @@ Although, I love the Hindi version of this quote better
 > No man ever steps in the same river twice, for it's not the same river and he's not the same man. <cite>&mdash; Heraclitus</cite>
 
 > 'Tis better to have loved and lost than never to have loved at all. <cite>&mdash; *Alfred, Lord Tennyson*, *In Memoriam A.H.H.* (1850), elegy written for Arthur Henry Hallam</cite>
+
+> Though, in reviewing the incidents of my administration, I am unconscious of intentional error, I am nevertheless too sensible of my defects not to think it probable that I may have committed many errors. <cite>&mdash; *George Washington*, *Farewell Address*</cite>
 
 ## Unknown
 
@@ -67,8 +71,6 @@ These could have been from a Tumblr shitpost, or something I just heard, saw on 
 > The day you plant the seed is not the day you eat the fruit
 
 > The rebirth you are looking for is the death you are avoiding
-
-> Though, in reviewing the incidents of my administration, I am unconscious of intentional error, I am nevertheless too sensible of my defects not to think it probable that I may have committed many errors. <cite>&mdash; *George Washington*, *Farewell Address*</cite>
 
 > I helped a man climb a mountain and found that I too had reached the top
 

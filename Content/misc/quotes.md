@@ -70,4 +70,8 @@ These could have been from a Tumblr shitpost, or something I just heard, saw on 
 
 > Though, in reviewing the incidents of my administration, I am unconscious of intentional error, I am nevertheless too sensible of my defects not to think it probable that I may have committed many errors. <cite>&mdash; *George Washington*, *Farewell Address*</cite>
 
+> I helped a man climb a mountain and found that I too had reached the top
+
+> You can aim forever, but the arrow only flies when you let go
+
 <hr>

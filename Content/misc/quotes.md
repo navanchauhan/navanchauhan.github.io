@@ -28,7 +28,13 @@ Although, I love the Hindi version of this quote better
 
 ### Blogs/Websites
 
+> “Limited upside, unlimited downside” <cite>&mdash; Paula (Twitter)</cite>
+
 > Honor was not won once, and forever retained &mdash; it had to be earned, and re-earned over and over again. <cite>&mdash; *Brett and Kate McKay*, *Does Stoicism Extinguish the Fire of Life?*</cite>
+
+### Film
+
+> “Remember, no man is a failure who has friends.” <cite>&mdash; *It's a Wonderful Life*</cite>
 
 ### TV
 

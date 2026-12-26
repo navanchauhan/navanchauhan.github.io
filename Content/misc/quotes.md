@@ -10,7 +10,7 @@ This is a collection of some quotes I really like.
 
 > “But man is not made for defeat,” he said. “A man can be destroyed but not defeated.” <cite>&mdash; *Ernest Hemingway*, *The Old Man and The Sea*, p. 103</cite>
 
-> “‘Zweisamkeit’ is the feeling of being alone even when you’re with other people.” <cite>&mdash; *Gabrielle Zevin*, *Tomorrow, and Tomorrow, and Tomorrow*, p. 325</cite>
+> ‘Zweisamkeit’ is the feeling of being alone even when you’re with other people. <cite>&mdash; *Gabrielle Zevin*, *Tomorrow, and Tomorrow, and Tomorrow*, p. 325</cite>
 
 > I want to talk about everything with at least one person as I talk about things with myself. <cite>&mdash; *Fyodor Dostoyevsky*, *The Idiot* </cite>
 
@@ -20,7 +20,7 @@ This is a collection of some quotes I really like.
 
 > If a friend of mine gave a feast, and did not invite me to it, I should not mind a bit. But if a friend of mine had a sorrow and refused to allow me to share it, I should feel it most bitterly. <cite>&mdash; *Oscar Wilde*, *De Profundis*</cite>
 
-> "And, when you want something, all the universe conspires in helping you to achieve it." <cite>&mdash; *Paulo Coelho*, *The Alchemist*</cite>
+> And, when you want something, all the universe conspires in helping you to achieve it. <cite>&mdash; *Paulo Coelho*, *The Alchemist*</cite>
 
 Although, I love the Hindi version of this quote better
 
@@ -28,25 +28,25 @@ Although, I love the Hindi version of this quote better
 
 ### Blogs/Websites
 
-> “Limited upside, unlimited downside” <cite>&mdash; Paula (Twitter)</cite>
+> Limited upside, unlimited downside <cite>&mdash; Paula (Twitter)</cite>
 
 > Honor was not won once, and forever retained &mdash; it had to be earned, and re-earned over and over again. <cite>&mdash; *Brett and Kate McKay*, *Does Stoicism Extinguish the Fire of Life?*</cite>
 
 ### Film
 
-> “Remember, no man is a failure who has friends.” <cite>&mdash; *It's a Wonderful Life*</cite>
+> Remember, no man is a failure who has friends. <cite>&mdash; *It's a Wonderful Life*</cite>
 
 ### TV
 
-> “One may tolerate a world of demons for the sake of an angel.” <cite>&mdash; *The Doctor (Tenth Doctor)*, *Doctor Who* &mdash; “The Girl in the Fireplace” (Series 2, Episode 4)</cite>
+> One may tolerate a world of demons for the sake of an angel. <cite>&mdash; *The Doctor (Tenth Doctor)*, *Doctor Who* &mdash; “The Girl in the Fireplace” (Series 2, Episode 4)</cite>
 
-> “Do you think that I care for you so little that betraying me would make a difference?” <cite>&mdash; *The Doctor (Twelfth Doctor)*, *Doctor Who* &mdash; “Dark Water” (Series 8, Episode 11)</cite>
+> Do you think that I care for you so little that betraying me would make a difference? <cite>&mdash; *The Doctor (Twelfth Doctor)*, *Doctor Who* &mdash; “Dark Water” (Series 8, Episode 11)</cite>
 
 ### People
 
 > I would rather be ashes than dust ... The function of man is to live, not to exist. I shall not waste my days trying to prolong them. I shall use my time. <cite>&mdash; Jack London</cite>
 
-> “If something burns your soul with purpose and desire, it’s your duty to be reduced to ashes by it. Any other form of existence will be yet another dull book in the library of life.” <cite>&mdash; Charles Bukowski</cite>
+> If something burns your soul with purpose and desire, it’s your duty to be reduced to ashes by it. Any other form of existence will be yet another dull book in the library of life. <cite>&mdash; Charles Bukowski</cite>
 
 > No man ever steps in the same river twice, for it's not the same river and he's not the same man. <cite>&mdash; Heraclitus</cite>
 
